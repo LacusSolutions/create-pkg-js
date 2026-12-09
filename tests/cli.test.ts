@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'bun:test';
+import { stripVTControlCharacters } from 'node:util';
 
 import { HELP_TEXT } from '../src/args';
 import { type CliIO, formatRuntime, run } from '../src/cli';
+
+/**
+ * Reads the last line printed by the CLI without ANSI escape codes, which
+ * picocolors emits whenever color is supported (e.g. in CI).
+ *
+ * @param output Lines collected by the fake I/O.
+ * @returns The plain last line.
+ */
+function lastLine(output: string[]): string {
+  return stripVTControlCharacters(output.at(-1) ?? '');
+}
 
 function createIO(overrides: Partial<CliIO> = {}): {
   io: CliIO;
@@ -54,7 +66,7 @@ describe('run', () => {
 
       await run(['--name', 'Ada'], io);
 
-      expect(output.at(-1)).toContain('Hello, Ada!');
+      expect(lastLine(output)).toContain('Hello, Ada!');
     });
   });
 
@@ -64,7 +76,7 @@ describe('run', () => {
 
       await run([], io);
 
-      expect(output.at(-1)).toContain('Hello, World!');
+      expect(lastLine(output)).toContain('Hello, World!');
     });
   });
 
@@ -83,7 +95,7 @@ describe('run', () => {
       await run([], io);
 
       expect(prompted).toBe(true);
-      expect(output.at(-1)).toContain('Hello, Grace!');
+      expect(lastLine(output)).toContain('Hello, Grace!');
     });
   });
 });
