@@ -1,0 +1,27 @@
+name: One-off NPM maintenance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deprecate:
+    name: Update deprecation message
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+
+      - name: 1. Deprecate 0.0.1
+        run: npm deprecate create-js-pkg@0.0.1 "Obsolete 2019 placeholder release. See https://github.com/LacusSolutions/create-pkg-js for the current package."
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: 2. Verify
+        run: npm view create-js-pkg@0.0.1 deprecated
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
