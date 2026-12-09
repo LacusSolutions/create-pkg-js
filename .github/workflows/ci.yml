@@ -106,7 +106,9 @@ jobs:
 
       - name: Verify the tarball ships bin/
         run: |
-          npm pack --dry-run --json > pack.json
+          # `--ignore-scripts` keeps lifecycle output out of the JSON; bin/ is
+          # already built by the step above.
+          npm pack --dry-run --json --ignore-scripts > pack.json
           node -e "const [pack] = require('./pack.json'); const paths = pack.files.map((file) => file.path); if (!paths.includes('bin/index.mjs')) { console.error('Missing bin/index.mjs in tarball:', paths); process.exit(1); }"
 
       - run: npm publish --dry-run
