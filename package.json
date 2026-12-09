@@ -1,79 +1,89 @@
 {
-  "name": "JS_PKG_TEMPLATE",
+  "name": "create-js-pkg",
   "version": "0.0.0",
-  "description": "A base project for developing JavaScript/TypeScript packages.",
+  "description": "Interactive CLI to scaffold JavaScript/TypeScript packages.",
   "license": "MIT",
   "author": {
     "name": "Julio L. Muller",
     "url": "https://github.com/juliolmuller"
   },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
   "keywords": [
-    "package",
+    "cli",
+    "create",
+    "scaffold",
+    "generator",
+    "boilerplate",
     "template",
-    "boilerplate"
+    "javascript",
+    "typescript",
+    "node",
+    "bun"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LacusSolutions/JS_PKG_TEMPLATE.git"
+    "url": "git+https://github.com/LacusSolutions/create-pkg-js.git"
   },
   "bugs": {
-    "url": "https://github.com/LacusSolutions/JS_PKG_TEMPLATE/issues"
+    "url": "https://github.com/LacusSolutions/create-pkg-js/issues"
   },
-  "homepage": "https://github.com/LacusSolutions/JS_PKG_TEMPLATE#readme",
-  "types": "build/index.d.ts",
-  "module": "build/index.mjs",
-  "main": "build/index.cjs",
-  "exports": {
-    ".": {
-      "types": "./build/index.d.ts",
-      "require": {
-        "default": "./build/index.cjs"
-      },
-      "import": {
-        "default": "./build/index.mjs"
-      }
-    }
+  "homepage": "https://github.com/LacusSolutions/create-pkg-js#readme",
+  "bin": {
+    "create-js-pkg": "./bin/index.mjs"
   },
+  "files": [
+    "bin/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.17.0",
+    "bun": ">=1.1.0"
+  },
+  "publishConfig": {
+    "provenance": true,
+    "access": "public",
+    "tag": "latest"
+  },
+  "sideEffects": false,
   "scripts": {
-    "prepare": "bun x husky",
+    "prepare": "husky",
     "commit": "commit",
-    "changelog": "changeset",
-    "version": "changeset version",
-    "release": "changeset publish",
+    "release": "semantic-release",
     "build": "rollup --config",
+    "prepack": "npm run build",
+    "dev": "bun src/bin.ts",
     "type-check": "tsc --noEmit",
-    "lint": "eslint --fix src/ test/ eslint.config.mjs rollup.config.mjs",
-    "pretest": "bun run build --silent",
-    "test": "bun test --coverage --coverage-reporter=lcov --coverage-dir=test/__coverage__",
+    "lint": "eslint",
+    "lint:fix": "bun run lint --fix",
+    "test": "bun test --coverage --coverage-reporter=lcov --coverage-dir=tests/__coverage__",
     "test:ci": "bun test"
   },
+  "dependencies": {
+    "@inquirer/prompts": "^8.8.1",
+    "figlet": "^1.13.0",
+    "package-manager-detector": "^1.10.0",
+    "picocolors": "^1.1.1"
+  },
   "devDependencies": {
-    "@babel/preset-env": "^7.28.3",
-    "@changesets/cli": "^2.29.7",
-    "@commitlint/cli": "^20.1.0",
-    "@commitlint/config-conventional": "^20.0.0",
-    "@commitlint/prompt-cli": "^20.1.0",
-    "@rollup/plugin-babel": "^6.0.4",
-    "@rollup/plugin-commonjs": "^28.0.6",
-    "@rollup/plugin-node-resolve": "^16.0.2",
-    "@rollup/plugin-terser": "~0.4.4",
-    "@rollup/plugin-typescript": "^12.1.4",
-    "@types/node": "^22.18.8",
-    "commitizen": "^4.3.1",
-    "cz-conventional-changelog": "^3.3.0",
-    "eslint": "^9.37.0",
-    "eslint-config-any": "^2.2.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/prompt-cli": "^21.3.0",
+    "@rollup/plugin-typescript": "^12.3.1",
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/github": "^12.0.11",
+    "@semantic-release/npm": "^13.2.0",
+    "@semantic-release/release-notes-generator": "^14.1.1",
+    "@types/bun": "^1.4.5",
+    "@types/figlet": "^1.12.0",
+    "@types/node": "^26.6.11",
+    "conventional-changelog-conventionalcommits": "^9.3.1",
+    "eslint": "^10.16.0",
+    "eslint-config-any": "^3.0.0-beta.3",
     "husky": "^9.1.7",
-    "lint-staged": "^16.2.3",
-    "prettier": "^3.6.2",
-    "rollup": "^4.52.4",
-    "rollup-plugin-delete": "^3.0.1",
-    "rollup-plugin-dts": "^6.2.3",
-    "rollup-plugin-esbuild": "^6.2.1",
-    "typescript": "^5.9.3"
+    "lint-staged": "^17.6.3",
+    "rollup": "^4.70.0",
+    "rollup-plugin-delete": "^3.0.2",
+    "semantic-release": "^26.0.1",
+    "typescript": "~6.0.3"
   }
 }
