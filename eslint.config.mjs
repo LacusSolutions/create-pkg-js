@@ -1,3 +1,5 @@
 import anyConfig from 'eslint-config-any';
 
-export default [...anyConfig.sharedNodeAndBrowser];
+export default anyConfig.node({
+  ignores: [...anyConfig.files.ignores, '**/bin/**', '**/tests/__coverage__/**'],
+});

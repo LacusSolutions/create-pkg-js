@@ -1,2 +1,2 @@
-bun x tsc --noEmit
+bun run type-check
 bun run test

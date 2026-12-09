@@ -1,70 +1,112 @@
 name: Continuous Integration
 
 on:
-  pull_request:
-    branches:
-      - '**'
   push:
     branches:
       - '**'
+  workflow_dispatch: # Allow manual triggering
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  actions: write
+  contents: read
+  pull-requests: write
+
 env:
   HUSKY: 0
-  NODE_VERSION: 20
+  NODE_VERSION: 26
   BUN_VERSION: latest
+  BUN_LOCKFILE: bun.lock
+  BUN_CACHE_PATH: ~/.bun/install/cache
 
 jobs:
   type-check:
-    name: TypeScript Compilation Checks
-    runs-on: ubuntu-latest
+    name: Type Check
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.BUN_CACHE_PATH }}
+          key: ${{ runner.os }}-bun-${{ hashFiles(env.BUN_LOCKFILE) }}
+          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
+
       - run: bun run type-check
 
   lint:
-    name: Linting & Formatting Checks
-    runs-on: ubuntu-latest
+    name: Formatting & Linting
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.BUN_CACHE_PATH }}
+          key: ${{ runner.os }}-bun-${{ hashFiles(env.BUN_LOCKFILE) }}
+          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
+
       - run: bun run lint
 
   test:
-    name: Unit Tests Assertions
-    runs-on: ubuntu-latest
+    name: Config Regression Tests
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.BUN_CACHE_PATH }}
+          key: ${{ runner.os }}-bun-${{ hashFiles(env.BUN_LOCKFILE) }}
+          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
       - run: bun run build
+
       - run: bun run test:ci
 
   publish-mock:
-    name: Publishing Package Dry Run
-    runs-on: ubuntu-latest
+    name: Publishing Dry-Run
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-          registry-url: ${{ env.NPM_REGISTRY_URL }}
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          registry-url: ${{ env.NPM_REGISTRY_URL }}
+          registry-url: https://registry.npmjs.org/
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.BUN_CACHE_PATH }}
+          key: ${{ runner.os }}-bun-${{ hashFiles(env.BUN_LOCKFILE) }}
+          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: npm publish --dry-run --provenance --access public
+
+      - name: Smoke test the built CLI
+        run: |
+          node bin/index.mjs --help
+          bun bin/index.mjs --help
+
+      - name: Verify the tarball ships bin/
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e "const [pack] = require('./pack.json'); const paths = pack.files.map((file) => file.path); if (!paths.includes('bin/index.mjs')) { console.error('Missing bin/index.mjs in tarball:', paths); process.exit(1); }"
+
+      - run: npm publish --dry-run

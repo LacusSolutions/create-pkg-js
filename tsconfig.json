@@ -1,23 +1,25 @@
 {
   "compilerOptions": {
+    "ignoreDeprecations": "6.0",
     "rootDir": ".",
     "baseUrl": ".",
     "paths": {},
-    "target": "ES5",
+    "target": "ES2022",
+    "lib": ["ES2022"],
     "module": "esnext",
-    "moduleResolution": "node",
-    "useDefineForClassFields": false,
+    "moduleResolution": "bundler",
+    "useDefineForClassFields": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "allowJs": false,
     "noEmit": false,
+    "sourceMap": true,
     "strict": true,
     "noUnusedLocals": true,
     "resolveJsonModule": true,
     "removeComments": false,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["bun", "node"]
   },
-  "include": [
-    "src/"
-  ]
+  "include": ["src/", "tests/"]
 }
