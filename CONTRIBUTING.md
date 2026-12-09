@@ -175,7 +175,14 @@ Requirements:
 
 ## Commits and Releases
 
-Releases are automated with **semantic-release** on every push to `main`. Your commit message determines the next version:
+Releases are automated with **semantic-release**. The branch decides the release channel:
+
+| Branch | NPM tag  | Version pattern |
+| ------ | -------- | --------------- |
+| `main` | `latest` | `x.y.z`         |
+| `next` | `next`   | `x.y.z-next.N`  |
+
+Your commit message determines the next version:
 
 | Commit type                                    | Release |
 | ---------------------------------------------- | ------- |

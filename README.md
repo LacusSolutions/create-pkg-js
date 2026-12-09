@@ -71,7 +71,7 @@ bun run test         # Bun tests with LCOV coverage
 
 Build artifacts are written to `bin/` (git-ignored) and published to NPM. Only `bin/`, `README.md` and `LICENSE` are included in the published package.
 
-Releases are automated with **semantic-release**: pushing conventional commits to `main` publishes the next version.
+Releases are automated with **semantic-release**. Pushing conventional commits to `main` publishes the next version under the `latest` NPM tag; pushing to `next` publishes prereleases (`x.y.z-next.N`) under the `next` tag.
 
 ## Contributing
 
