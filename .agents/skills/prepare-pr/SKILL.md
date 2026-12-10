@@ -19,7 +19,7 @@ description: Prepare a create-js-pkg change for review — review the diff again
 3. **Update documentation.** README for user-visible changes, `docs/` for setup or architecture, `.agents/` and `AGENTS.md` when a convention changed.
 4. **Run the gate.** `bun run gate` must pass end to end. Fix failures; do not bypass hooks.
 5. **Review against the harness.** Read `.agents/rules/` and the relevant `.agents/standards/` file, then re-read the diff. Remove scope creep.
-6. **Commit.** Use Conventional Commits (`type(scope): subject`). Use `bun run commit` or write the message directly. Do not touch `package.json#version`, tags, or generated notes.
+6. **Commit atomically.** Split the diff into one commit per logical change, in dependency order. Keep a behavior change with its tests; keep unrelated refactors, formatting, and docs separate. Stage explicit paths, review `git diff --cached`, and use Conventional Commits (`type(scope): subject`). Do not touch `package.json#version`, tags, or generated notes.
 7. **Describe the PR.** Include a short summary, the tests run, user-visible behavior changes, and any breaking change with migration steps.
 
 ## Checklist
@@ -28,5 +28,6 @@ description: Prepare a create-js-pkg change for review — review the diff again
 - Tests cover the new behavior and its errors.
 - README / `docs/` / `.agents/` updated where needed.
 - No generated or secret files staged.
-- Commit message follows the convention.
+- Commits are atomic and each one passes the gates.
+- Commit messages follow the convention.
 - The CLI still works on Node.js and Bun.

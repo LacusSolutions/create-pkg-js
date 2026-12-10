@@ -8,6 +8,11 @@
 
 ## Commits
 
+- **Atomic commits.** Every commit contains one logical change.
+  - Keep a behavior change and its tests together; keep unrelated refactors, formatting, and documentation in separate commits.
+  - Each commit must stand on its own: it builds, passes `type-check`, `lint`, and `test`, and can be reverted without pulling in unrelated work.
+  - Split a task that spans several concerns into a sequence of commits in dependency order.
+  - Review `git diff --cached` before committing and stage explicit paths instead of `git add .`.
 - Format: `type(scope): subject`. The scope is optional.
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 - `feat` produces a minor release; a `BREAKING CHANGE:` footer produces a major release; every other type produces a patch.

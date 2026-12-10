@@ -13,6 +13,7 @@ Project instructions for any coding agent. Read this file first; load only the l
 - **Respect the boundaries.** Source in `src/`, tests in `tests/`, generated-project templates in `templates/`, generated bundle in `bin/` (git-ignored, never edit), human docs in `docs/`.
 - **Functional API.** No classes or OOP wrappers; inject terminal I/O and runtime values instead of touching globals.
 - **Exact public surface.** New runtime exports go in `src/index.ts` and `tests/exports.test.ts`; exported symbols get JSDoc.
+- **Atomic commits.** One logical change per commit, with its tests. Each commit must build and pass the gates on its own. See `.agents/rules/git.md`.
 - **Conventional Commits.** Never edit `package.json#version`, release tags, or generated release notes.
 - **Finish green.** Run `bun run gate` before handing work back. Do not bypass hooks or lower coverage.
 

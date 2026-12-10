@@ -52,9 +52,10 @@ Thanks for improving the project. This page is the entry point; the linked guide
    bun run gate
    ```
 
-4. Commit with the conventional format:
+4. Commit atomically with the conventional format. One commit should contain one logical change, keep behavior and its tests together, and pass the gates on its own:
 
    ```bash
+   git add src/scaffold/plan.ts tests/scaffold/plan.test.ts
    bun run commit
    # or
    git commit -m "feat: add package scaffolding flow"
@@ -69,7 +70,7 @@ Thanks for improving the project. This page is the entry point; the linked guide
 - Public exports are updated in `src/index.ts` and `tests/exports.test.ts`.
 - README or `docs/` updated for user-visible changes.
 - No generated files (`bin/`, coverage) or secrets staged.
-- Commits follow the conventional format.
+- Commits are atomic, pass the gates individually, and follow the conventional format.
 - The CLI still runs on Node.js and Bun.
 
 ## Guides
