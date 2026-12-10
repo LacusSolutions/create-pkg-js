@@ -1,0 +1,27 @@
+{
+  "name": {{json:packageName}},
+  "version": "0.1.0",
+  "description": {{json:description}},
+  "author": {{json:author}},
+  "license": {{json:license}},
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rollup --config",
+    "test": {{json:testCommand}}
+  },
+  "devDependencies": {
+    "rollup": "^4.70.0"
+  },
+  "engines": {
+    "node": ">=20.17.0",
+    "bun": ">=1.1.0"
+  }
+}

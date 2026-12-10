@@ -1,0 +1,13 @@
+{
+  "name": "vanilla-js",
+  "description": "Vanilla JavaScript package with Rollup",
+  "files": [
+    { "source": "package.json.tmpl", "target": "package.json" },
+    { "source": "rollup.config.js", "target": "rollup.config.js" },
+    { "source": "src/index.js", "target": "src/index.js" },
+    { "source": "tests/index.test.js", "target": "tests/index.test.js" },
+    { "source": "README.md.tmpl", "target": "README.md" },
+    { "source": "LICENSE.tmpl", "target": "LICENSE" },
+    { "source": "gitignore", "target": ".gitignore" }
+  ]
+}

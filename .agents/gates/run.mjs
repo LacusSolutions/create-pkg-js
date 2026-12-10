@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const NPM_COMMAND = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const PUBLISHED_ENTRY = 'bin/index.mjs';
+const REQUIRED_TARBALL_FILES = [PUBLISHED_ENTRY, 'templates/vanilla-js/template.json'];
 const FORBIDDEN_TARBALL_PATHS = [
   '.agents/',
   '.commitlintrc',
@@ -58,7 +59,7 @@ const GATES = [
     run: runSmokeTest,
   },
   {
-    description: 'npm tarball contains the CLI and no source or harness files',
+    description: 'npm tarball contains the CLI and template, and excludes source or harness files',
     id: 'package',
     run: runPackageCheck,
   },
@@ -170,8 +171,10 @@ function runPackageCheck() {
 
   const paths = (pack?.files ?? []).map((file) => file.path);
 
-  if (!paths.includes(PUBLISHED_ENTRY)) {
-    console.error(`[gate] tarball is missing ${PUBLISHED_ENTRY}: ${paths.join(', ')}`);
+  const missing = REQUIRED_TARBALL_FILES.filter((file) => !paths.includes(file));
+
+  if (missing.length > 0) {
+    console.error(`[gate] tarball is missing: ${missing.join(', ')}`);
 
     return false;
   }
@@ -186,7 +189,7 @@ function runPackageCheck() {
     return false;
   }
 
-  console.info(`[gate] tarball: ${paths.length} files, ${PUBLISHED_ENTRY} present`);
+  console.info(`[gate] tarball: ${paths.length} files, required files present`);
 
   return true;
 }
