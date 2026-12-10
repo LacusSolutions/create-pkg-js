@@ -65,17 +65,22 @@ bun install          # install dependencies
 bun run dev          # run the CLI from source (no build)
 bun run build        # bundle the CLI into bin/index.mjs
 bun run type-check   # TypeScript without emitting files
-bun run lint         # ESLint
+bun run lint         # ESLint + Prettier
 bun run test         # Bun tests with LCOV coverage
+bun run gate         # every deterministic gate
 ```
 
 Build artifacts are written to `bin/` (git-ignored) and published to NPM. Only `bin/`, `README.md` and `LICENSE` are included in the published package.
 
 Releases are automated with **semantic-release**. Pushing conventional commits to `main` publishes the next version under the `latest` NPM tag; pushing to `next` publishes prereleases (`x.y.z-next.N`) under the `next` tag.
 
-## Contributing
+## Documentation
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+- [Contributing](docs/CONTRIBUTING.md)
+- [Development](docs/development.md)
+- [Architecture](docs/architecture.md)
+- [Testing](docs/testing.md)
+- [Releasing](docs/releasing.md)
 
 ## License
 

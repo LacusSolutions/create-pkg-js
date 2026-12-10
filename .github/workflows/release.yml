@@ -45,6 +45,7 @@ jobs:
 
       - run: bun run type-check
       - run: bun run lint
+      - run: bun run gate:harness
       - run: bun run test:ci
 
       - run: npm run release

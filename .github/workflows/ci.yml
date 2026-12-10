@@ -42,7 +42,7 @@ jobs:
       - run: bun run type-check
 
   lint:
-    name: Formatting & Linting
+    name: Formatting, Linting & Harness
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,6 +58,9 @@ jobs:
       - run: bun install --frozen-lockfile
 
       - run: bun run lint
+
+      - name: Check agent harness
+        run: bun run gate:harness
 
   test:
     name: Config Regression Tests

@@ -56,7 +56,9 @@
     "lint": "eslint",
     "lint:fix": "bun run lint --fix",
     "test": "bun test --coverage --coverage-reporter=lcov --coverage-dir=tests/__coverage__",
-    "test:ci": "bun test"
+    "test:ci": "bun test",
+    "gate": "bun .agents/gates/run.mjs",
+    "gate:harness": "bun .agents/gates/harness-check.mjs"
   },
   "dependencies": {
     "@inquirer/prompts": "^8.8.1",
