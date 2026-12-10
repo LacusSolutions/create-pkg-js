@@ -78,6 +78,8 @@ Thanks for improving the project. This page is the entry point; the linked guide
 - [Architecture](architecture.md) — modules, runtime flow, build, and release.
 - [Testing](testing.md) — runner, structure, isolation, and coverage.
 - [Releasing](releasing.md) — branches, semantic-release, and commit types.
+- [Feature specs](specs/) — goals, contracts, and acceptance criteria.
+- [Architecture decisions](adr/) — context, decisions, and rejected alternatives.
 - [TypeScript, testing, CLI, and documentation standards](../.agents/standards/) — canonical conventions shared by humans and agents.
 
 Automation and agent instructions are indexed in [`AGENTS.md`](../AGENTS.md).

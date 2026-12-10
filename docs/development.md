@@ -48,6 +48,10 @@ bun .agents/gates/run.mjs --list
 
 CI mirrors these checks in `.github/workflows/ci.yml`. See [`.agents/gates/README.md`](../.agents/gates/README.md) for the catalog.
 
+## Specs and decisions
+
+Feature behavior is agreed in [`docs/specs/`](specs/) and architecture decisions are recorded in [`docs/adr/`](adr/) before implementation. The workflow lives in `.agents/skills/plan-feature/SKILL.md`. Keep the spec, ADR, architecture guide, and README aligned when behavior changes.
+
 ## Git hooks
 
 Husky installs three hooks:
@@ -66,7 +70,10 @@ create-js-pkg/
 ├── .github/workflows/     # CI and release workflows
 ├── .husky/                # Git hooks
 ├── docs/                  # Human documentation (this directory)
+│   ├── adr/               # Architecture decision records
+│   └── specs/             # Feature specs and acceptance criteria
 ├── src/                   # TypeScript source
+├── templates/             # Generated project templates
 ├── tests/                 # Bun tests, mirrored per module
 ├── AGENTS.md              # Agent entrypoint and index
 ├── CLAUDE.md              # Claude Code shim: imports AGENTS.md
@@ -84,7 +91,7 @@ Guidelines:
 
 ## Build and publish
 
-Rollup bundles `src/bin.ts` into `bin/index.mjs` as ESM with a sourcemap, shebang, license banner, and executable bit. Runtime dependencies and Node.js built-ins stay external. The published package contains only `bin/`, `README.md`, and `LICENSE`; `docs/` and `.agents/` are not shipped.
+Rollup bundles `src/bin.ts` into `bin/index.mjs` as ESM with a sourcemap, shebang, license banner, and executable bit. Runtime dependencies and Node.js built-ins stay external. The published package contains `bin/`, `templates/`, `README.md`, and `LICENSE`; `docs/` and `.agents/` are not shipped.
 
 ## Harness
 

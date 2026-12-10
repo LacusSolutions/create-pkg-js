@@ -4,6 +4,8 @@
 
 - `README.md` is the npm and GitHub landing page. Keep it user-facing: what the package does, requirements, usage, options, and links.
 - `docs/` holds human-facing guides: contributing, development, architecture, testing, and releasing.
+- `docs/specs/` holds feature specs: goals, non-goals, contracts, and acceptance criteria.
+- `docs/adr/` holds architecture decision records: context, decision, consequences, and rejected alternatives.
 - `.agents/` holds agent-facing rules, standards, context, skills, roles, and gates.
 - `AGENTS.md` is the short index for agents. It should stay under 100 lines and link to detail instead of inlining it.
 
@@ -11,8 +13,9 @@
 
 - Update the README options table and examples when user-visible behavior changes.
 - Update `docs/` when setup, architecture, tests, or release flow changes.
+- Write or update a spec and ADR before implementing a behavior or architecture change.
 - Update `.agents/` and `AGENTS.md` when a convention or boundary changes.
-- Do not claim a feature exists before it does. The project is currently a proof of concept.
+- Keep every claim aligned with the current implementation; do not document planned behavior as shipped.
 - Prefer links to a single source of truth over copying the same rule into several files.
 
 ## Style

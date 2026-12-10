@@ -24,6 +24,7 @@ const REQUIRED_PATHS = [
   '.agents/rules/core.md',
   '.agents/rules/git.md',
   '.agents/skills/add-cli-option/SKILL.md',
+  '.agents/skills/plan-feature/SKILL.md',
   '.agents/skills/prepare-pr/SKILL.md',
   '.agents/skills/write-tests/SKILL.md',
   '.agents/standards/cli.md',
@@ -31,9 +32,13 @@ const REQUIRED_PATHS = [
   '.agents/standards/testing.md',
   '.agents/standards/typescript.md',
   'docs/CONTRIBUTING.md',
+  'docs/adr/0001-scaffolding-architecture.md',
+  'docs/adr/0002-vanilla-js-template.md',
+  'docs/adr/README.md',
   'docs/architecture.md',
   'docs/development.md',
   'docs/releasing.md',
+  'docs/specs/0001-scaffolding-mvp.md',
   'docs/testing.md',
 ];
 
