@@ -15,14 +15,26 @@ One test file per source module, under `tests/`, named `<module>.test.ts`:
 
 ```text
 tests/
+├── adapters/
+│   └── filesystem.test.ts
+├── helpers/
+│   └── fakes.ts
+├── scaffold/
+│   ├── apply.test.ts
+│   ├── config.test.ts
+│   ├── plan.test.ts
+│   ├── prompts.test.ts
+│   ├── render.test.ts
+│   └── template.test.ts
 ├── args.test.ts
 ├── banner.test.ts
 ├── cli.test.ts
 ├── environment.test.ts
-└── exports.test.ts
+├── exports.test.ts
+└── package-manager.test.ts
 ```
 
-Tests never live under `src/` and are never published.
+Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` provides `createFakeIO`, `createFakeFileSystem`, and `createFakeCommandRunner`; prefer them over mocking modules.
 
 ## Structure
 
@@ -52,7 +64,9 @@ describe('parseArgs', () => {
 
 - Pass a fake `CliIO`; never touch `process.stdin`, `process.stdout`, or the real prompt.
 - Inject `process.versions`, environment variables, and `cwd` when testing detection.
-- Use `mkdtemp` and `rm` from `node:fs/promises` for filesystem cases, with cleanup in `finally`.
+- Use `createFakeFileSystem` and `createFakeCommandRunner` for scaffolding units, and assert on their recorded operations and calls.
+- Use `mkdtemp` and `rm` from `node:fs/promises` for real filesystem integration cases, with cleanup in `finally`.
+- For generated projects, assert on rendered contents, not on the real `templates/` directory mutating.
 - Strip ANSI escape codes with `stripVTControlCharacters` before asserting terminal output.
 - Assert on stable fragments of the banner, not exact figlet art that changes with the font.
 

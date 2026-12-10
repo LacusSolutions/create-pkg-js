@@ -9,10 +9,17 @@
 
 ## Interaction
 
-- `run()` accepts `argv` and `CliIO`; defaults come from `process` only at the boundary.
-- When stdin or stdout is not a TTY, skip prompts and use the documented fallback.
+- `run()` accepts `argv`, `CliIO`, and optional adapters; defaults come from `process` only at the boundary.
+- When stdin or stdout is not a TTY, prompts are unavailable: require `--yes` or explicit flags and fail with a clear message otherwise.
 - Print through the injected `print` function so tests can capture output.
 - Errors from the executable entry point are prefixed `create-js-pkg:` and set a non-zero exit code.
+
+## Scaffolding
+
+- Resolve every value before touching the filesystem; keep planning pure and apply effects through the injected `FileSystem` and `CommandRunner`.
+- `--dry-run` must not write files or spawn processes.
+- Treat package names and template paths as untrusted: validate them before commands or filesystem operations.
+- Keep template placeholders limited to `{{key}}` and `{{json:key}}`; unknown placeholders must throw.
 
 ## Output
 

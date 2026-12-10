@@ -6,15 +6,16 @@
 
 ## Current state (1.0.0-next.1)
 
-Proof of concept:
+Scaffolding MVP:
 
 - Renders an ASCII-art banner.
 - Detects whether it runs on Node.js or Bun.
-- Detects the package manager that invoked it and prints the matching command.
-- Accepts a name through `--name` or an interactive prompt.
-- Falls back to `World` when stdin is not a TTY, so it runs unattended in scripts and CI.
+- Resolves the package name, description, author, package manager, install, and Git choices from flags, interactive prompts, or `--yes` defaults.
+- Loads the `vanilla-js` template and builds a pure plan of files and commands.
+- Supports `--dry-run`, target conflict checks, optional dependency installation, and optional `git init`.
+- Generates ESM JavaScript with `node:test` tests and a Rollup build that works on both runtimes.
 
-Scaffolding is the next milestone. Do not document or implement scaffolding as if it already exists.
+Future increments: more templates, TypeScript and legacy output options, and richer post-scaffold steps.
 
 ## Audience
 

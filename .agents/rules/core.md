@@ -16,10 +16,11 @@ Hard constraints. If a change cannot satisfy one, stop and raise the conflict in
 
 ## Code
 
-- Source lives in `src/`; tests live in `tests/`. Never put tests under `src/`.
+- Source lives in `src/`; tests live in `tests/`; generated-project templates live in `templates/`. Never put tests under `src/`.
 - Never edit `bin/` or `tests/__coverage__/`; both are generated.
 - Prefer functional, composable code. No classes or OOP wrappers around the API.
-- Inject terminal I/O, `process.versions`, environment variables, and `cwd` rather than reading globals inside logic.
+- Inject terminal I/O, filesystem, command runner, `process.versions`, environment variables, and `cwd` rather than reading globals inside logic.
+- Keep `scaffold/config`, `scaffold/render`, `scaffold/paths`, and `scaffold/plan` pure; all effects belong in `scaffold/apply` or the adapters.
 - Use the root `eslint.config.mjs`. Do not add package-level ESLint or Prettier configs.
 - Keep the export surface exact: update `src/index.ts` and `tests/exports.test.ts` together.
 

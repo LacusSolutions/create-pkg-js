@@ -2,7 +2,9 @@
 
 ## What the package does today
 
-`create-js-pkg` is an interactive CLI that scaffolds JavaScript/TypeScript packages. The current release is a proof of concept: it prints an ASCII banner, detects whether it runs on Node.js or Bun, detects the package manager that invoked it, and asks for a name (or takes `--name`). Scaffolding is the next milestone.
+`create-js-pkg` is an interactive CLI that scaffolds a vanilla JavaScript package. It resolves a package configuration, loads a template shipped in `templates/`, builds a complete plan of files and commands, and applies it. `--dry-run` prints the plan without touching the filesystem or spawning processes.
+
+The generated project works identically on Node.js and Bun: ESM JavaScript source, `node:test` tests, and a Rollup build.
 
 ## Runtime flow
 
@@ -12,47 +14,98 @@ process start
         ├── shouldRelaunchWithBun? → spawn Bun with the same arguments
         └── run()
               ├── parseArgs(argv)
-              ├── detectRuntime()
-              ├── detectPackageManager()
+              ├── detectRuntime(process.versions)
+              ├── detectPackageManager({ cwd, env })
               ├── renderBanner()
-              └── prompt (interactive) or fallback name
+              ├── collectPackageConfig()  ← prompts or flags/defaults
+              ├── assertTargetAvailable()
+              ├── loadTemplate()
+              ├── buildScaffoldPlan()
+              ├── dry run? → formatScaffoldPlan()
+              └── applyScaffoldPlan() → write files, run git init and install
 ```
 
 `src/bin.ts` is the executable entry point. It calls `run()` and maps thrown errors to a `create-js-pkg:` message and a non-zero exit code. When `bunx` starts the package under Node.js, `bin.ts` re-executes the CLI with Bun so the advertised Bun behavior is real.
 
 ## Modules
 
-| Module               | Responsibility                                                                 |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `src/bin.ts`         | Process entry, Bun relaunch, top-level error handling                          |
-| `src/cli.ts`         | Interaction flow, default terminal I/O, runtime label formatting               |
-| `src/args.ts`        | Pure argument parsing, `CliOptions`, `HELP_TEXT`                               |
-| `src/banner.ts`      | Pure figlet + picocolors banner rendering                                      |
-| `src/environment.ts` | Runtime detection, user-agent parsing, package-manager detection, invoker text |
-| `src/index.ts`       | Public barrel; named exports only                                              |
+| Module                       | Responsibility                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| `src/bin.ts`                 | Process entry, Bun relaunch, top-level error handling                          |
+| `src/cli.ts`                 | Interaction flow, default terminal I/O, summary and next steps                 |
+| `src/args.ts`                | Pure argument parsing, `CliOptions`, `HELP_TEXT`                               |
+| `src/banner.ts`              | Pure figlet + picocolors banner rendering                                      |
+| `src/environment.ts`         | Runtime detection, user-agent parsing, package-manager detection, invoker text |
+| `src/io.ts`                  | `CliIO` contract for printing and prompting                                    |
+| `src/package-manager.ts`     | Supported managers, detection normalization, defaults, test command            |
+| `src/paths.ts`               | `DEFAULT_TEMPLATE_ROOT`, resolving `templates/` from source or bundle          |
+| `src/adapters/filesystem.ts` | `FileSystem` contract and `node:fs/promises` implementation                    |
+| `src/adapters/commands.ts`   | `CommandRunner` contract and `node:child_process` implementation               |
+| `src/scaffold/config.ts`     | `PackageConfig`, name validation, directory/name derivation, defaults          |
+| `src/scaffold/prompts.ts`    | Resolving config from flags, prompts, and `--yes` defaults                     |
+| `src/scaffold/template.ts`   | Loading and validating a template manifest and its files                       |
+| `src/scaffold/render.ts`     | `{{key}}` and `{{json:key}}` placeholder rendering                             |
+| `src/scaffold/paths.ts`      | Rejecting unsafe relative paths inside templates                               |
+| `src/scaffold/plan.ts`       | Building the pure scaffold plan and formatting dry-run output                  |
+| `src/scaffold/apply.ts`      | Target conflict checks, writing files, running post-scaffold commands          |
+| `src/index.ts`               | Public barrel; named exports only                                              |
 
 ## Dependency rules
 
 - `bin` depends on `cli` and `environment`.
-- `cli` depends on `args`, `banner`, and `environment`.
-- `args`, `banner`, and `environment` do not depend on each other.
+- `cli` depends on `args`, `banner`, `environment`, `io`, `paths`, `package-manager`, the adapters, and `scaffold/*`.
+- `scaffold/config`, `scaffold/render`, `scaffold/paths`, and `scaffold/plan` are pure: no filesystem, process, or terminal access.
+- `scaffold/prompts` and `scaffold/apply` depend on injected contracts (`CliIO`, `FileSystem`, `CommandRunner`), never on globals.
 - `index` re-exports the public surface; it is not imported by runtime modules.
 - No cycles.
 
+## Plan-then-apply
+
+Scaffolding is split so that every decision is testable without I/O:
+
+1. `collectPackageConfig` resolves the final `PackageConfig`: name, directory, description, author, license, year, package manager, install and git flags, and the runtime-specific test command.
+2. `loadTemplate` reads `template.json`, validates every source and target path, and loads the referenced files.
+3. `buildScaffoldPlan` renders the contents, produces every `PlannedFile`, and appends `git init` and `<pm> install` when requested.
+4. `assertTargetAvailable` rejects file targets and non-empty directories.
+5. `applyScaffoldPlan` creates directories, writes files, and runs the planned commands in the target directory.
+
+`--dry-run` stops after step 3 and prints `formatScaffoldPlan`. Tests stop before step 5 or use in-memory adapters.
+
+## Package-manager resolution
+
+The manager is resolved once, in this order:
+
+1. `--package-manager`.
+2. The manager that invoked the CLI, from `npm_config_user_agent`, normalized to `bun`, `npm`, `pnpm`, or `yarn`.
+3. The runtime default: Bun → `bun`, Node.js → `npm`.
+
+The resolved manager controls the install command and the generated `package.json` test script: `bun test` on Bun, `node --test` on Node.js.
+
+## Templates
+
+Templates live in `templates/<name>/` and ship in the npm package. Each has a `template.json` manifest:
+
+```json
+{
+  "name": "vanilla-js",
+  "files": [{ "source": "src/index.js", "target": "src/index.js" }]
+}
+```
+
+Entries may set `"render": false` to copy a file verbatim; rendering is on by default. Rendering supports `{{key}}` for raw values and `{{json:key}}` for JSON-encoded strings. Unknown placeholders throw, so a template typo fails loudly instead of shipping broken output.
+
+`DEFAULT_TEMPLATE_ROOT` uses `import.meta.url`, so it resolves correctly both from `src/` during development and from the bundled `bin/index.mjs`.
+
 ## Injectable boundaries
 
-The CLI keeps process access at the edges:
+The CLI keeps process and filesystem access at the edges:
 
-- `run(argv, io)` accepts arguments and a `CliIO` with `isInteractive`, `print`, and `promptName`.
+- `run(argv, io, dependencies)` accepts terminal I/O plus `FileSystem`, `CommandRunner`, `cwd`, `env`, `process.versions`, the clock, and the template root.
 - `detectRuntime(versions)` accepts `process.versions` as a parameter.
-- `detectPackageManager({ cwd, env, userAgent })` accepts the working directory, environment, and user agent.
-- `parseArgs(argv)` and `renderBanner(text)` are pure.
+- `detectPackageManager({ cwd, env })` accepts the working directory and environment.
+- `parseArgs`, `renderBanner`, and everything under `scaffold/` except `apply` and `prompts` are pure.
 
-Tests use these boundaries to avoid the real terminal, network, and user home directory.
-
-## Package-manager detection
-
-Detection prefers the `npm_config_user_agent` header, which identifies the package manager that launched the CLI. If the header is missing or unknown, it falls back to the lockfile in the current directory through `package-manager-detector`. The result is mapped to a ready-to-run command such as `bunx create-js-pkg` or `pnpm dlx create-js-pkg`.
+Tests use these boundaries to avoid the real terminal, network, user home directory, and process spawning.
 
 ## Build
 
@@ -63,7 +116,7 @@ Rollup bundles `src/bin.ts` into `bin/index.mjs`:
 - Executable bit set after the bundle is written.
 - Runtime dependencies and Node.js built-ins kept external, so the installed dependency tree and the invoking runtime are used.
 
-`package.json#files` limits the published package to `bin/`, `README.md`, and `LICENSE`.
+`package.json#files` limits the published package to `bin/`, `templates/`, `README.md`, and `LICENSE`.
 
 ## Release
 
@@ -72,21 +125,26 @@ semantic-release runs on `main` and `next`. It analyzes conventional commits, pu
 ## Design decisions
 
 - **Functional API.** No classes around the CLI; behavior is composed from small functions.
-- **Injected process state.** Runtime versions, environment, working directory, and terminal I/O are parameters, not globals.
-- **Dual runtime.** Node.js and Bun are both first-class; Bun-specific behavior is checked through `process.versions.bun`.
+- **Plan-then-apply.** All file content and command decisions happen in a pure plan; effects are isolated in one adapter-driven step.
+- **Injected process state.** Runtime versions, environment, working directory, terminal I/O, filesystem, and command runner are parameters, not globals.
+- **Dual runtime.** Node.js and Bun are both first-class; generated projects and the CLI itself use the same source on both.
+- **Shipped templates.** Templates are real files under `templates/`, not embedded strings, so they can be read, diffed, and tested.
 - **Thin public surface.** `src/index.ts` exposes only what is tested in `tests/exports.test.ts`.
 - **Single build output.** One bundled entry point keeps the published package small.
 - **Agent-agnostic harness.** Instructions live in `AGENTS.md` and `.agents/`; `CLAUDE.md` is a one-line shim.
 
 ## Where to change what
 
-| Change                               | Files                                                 |
-| ------------------------------------ | ----------------------------------------------------- |
-| CLI flag or help text                | `src/args.ts`, `src/cli.ts`, tests, `README.md`       |
-| Prompt or interaction flow           | `src/cli.ts`, `tests/cli.test.ts`, `README.md`        |
-| Runtime or package-manager detection | `src/environment.ts`, `tests/environment.test.ts`     |
-| Public API surface                   | `src/index.ts`, `tests/exports.test.ts`               |
-| Build or bundle behavior             | `rollup.config.mjs`, `tsconfig.json`, CI              |
-| Release behavior                     | `.releaserc`, `scripts/release-commit.mjs`, workflows |
-| Human documentation                  | `docs/`, `README.md`                                  |
-| Agent rules and conventions          | `.agents/`, `AGENTS.md`                               |
+| Change                               | Files                                                       |
+| ------------------------------------ | ----------------------------------------------------------- |
+| CLI flag or help text                | `src/args.ts`, `src/cli.ts`, tests, `README.md`             |
+| Prompt or interaction flow           | `src/scaffold/prompts.ts`, `tests/scaffold/prompts.test.ts` |
+| Runtime or package-manager detection | `src/environment.ts`, `src/package-manager.ts`, tests       |
+| Generated files                      | `templates/vanilla-js/`, `tests/scaffold/template.test.ts`  |
+| Plan or dry-run output               | `src/scaffold/plan.ts`, `tests/scaffold/plan.test.ts`       |
+| Filesystem or command effects        | `src/scaffold/apply.ts`, `src/adapters/`, tests             |
+| Public API surface                   | `src/index.ts`, `tests/exports.test.ts`                     |
+| Build or bundle behavior             | `rollup.config.mjs`, `tsconfig.json`, CI                    |
+| Release behavior                     | `.releaserc`, `scripts/release-commit.mjs`, workflows       |
+| Human documentation                  | `docs/`, `README.md`                                        |
+| Agent rules and conventions          | `.agents/`, `AGENTS.md`                                     |

@@ -2,22 +2,31 @@
 
 ## Runtime flow
 
-`src/bin.ts` → `src/cli.ts` → `src/args.ts`, `src/banner.ts`, `src/environment.ts`.
+`src/bin.ts` → `src/cli.ts` → `src/args.ts`, `src/banner.ts`, `src/environment.ts`, `src/scaffold/*`.
 
 - `src/bin.ts` is the executable entry point. It relaunches under Bun when `bunx` started it through Node.js; otherwise it calls `run()`.
-- `src/cli.ts` owns the interaction: parse arguments, detect runtime and package manager, print, prompt. It accepts a `CliIO` object so tests never touch the real terminal.
+- `src/cli.ts` owns the flow: parse arguments, detect runtime and package manager, collect the package config, check the target, load the template, build the plan, then dry-run or apply. It accepts `CliIO` and optional adapters so tests never touch the real terminal, filesystem, or processes.
 - `src/args.ts` is pure argument parsing plus `HELP_TEXT`.
 - `src/banner.ts` is pure rendering (figlet + picocolors).
 - `src/environment.ts` is pure detection with injectable inputs (`versions`, `env`, `cwd`).
+- `src/package-manager.ts` normalizes detected agents, resolves the manager, and returns the test command.
+- `src/io.ts` defines `CliIO`. `src/adapters/filesystem.ts` defines `FileSystem`; `src/adapters/commands.ts` defines `CommandRunner`.
+- `src/scaffold/` is the feature: `config` (validation/defaults), `prompts` (flags/prompts/`--yes`), `template` (manifest loading), `render` (`{{key}}` placeholders), `paths` (path safety), `plan` (pure file+command plan), `apply` (conflict check and effects).
 - `src/index.ts` is the public barrel. Only the symbols it exports are API.
 
 ## Dependency direction
 
-`bin → cli → {args, banner, environment}`. `index → all modules` re-exports only. Modules must not import `bin` or `index`, and there must be no cycles.
+`bin → cli → {args, banner, environment, package-manager, io, adapters, scaffold/*}`. `scaffold/{config,render,paths,plan}` stay pure. `index → public modules` re-exports only. Modules must not import `bin` or `index`, and there must be no cycles.
+
+## Scaffolding model
+
+Plan-then-apply: `buildScaffoldPlan` renders every file and lists every command without I/O; `--dry-run` stops there and prints the plan. `applyScaffoldPlan` writes files and runs commands through the injected adapters. Templates live in `templates/<name>/` with a `template.json` manifest and ship in the npm package.
+
+Package manager order: `--package-manager` → invoking agent from `npm_config_user_agent` → runtime default (Bun → `bun`, Node.js → `npm`). The manager controls install and the generated test script (`bun test` or `node --test`).
 
 ## Build
 
-Rollup bundles `src/bin.ts` into `bin/index.mjs` as ESM with a sourcemap, shebang, license banner, and executable bit. Runtime dependencies and Node.js built-ins stay external. `package.json#files` ships only `bin/`, `README.md`, and `LICENSE`.
+Rollup bundles `src/bin.ts` into `bin/index.mjs` as ESM with a sourcemap, shebang, license banner, and executable bit. Runtime dependencies and Node.js built-ins stay external. `package.json#files` ships `bin/`, `templates/`, `README.md`, and `LICENSE`.
 
 ## Release
 
@@ -25,15 +34,17 @@ semantic-release runs on `main` (tag `latest`) and `next` (tag `next`). It publi
 
 ## Where to change what
 
-| Change                               | Files                                                 |
-| ------------------------------------ | ----------------------------------------------------- |
-| CLI flag or help text                | `src/args.ts`, `src/cli.ts`, tests, `README.md`       |
-| Prompt or interaction flow           | `src/cli.ts`, `tests/cli.test.ts`, `README.md`        |
-| Runtime or package-manager detection | `src/environment.ts`, `tests/environment.test.ts`     |
-| Public API surface                   | `src/index.ts`, `tests/exports.test.ts`               |
-| Build or bundle behavior             | `rollup.config.mjs`, `tsconfig.json`, CI              |
-| Release behavior                     | `.releaserc`, `scripts/release-commit.mjs`, workflows |
-| Agent rules or conventions           | `.agents/`, `AGENTS.md`                               |
-| Human documentation                  | `docs/`, `README.md`                                  |
+| Change                               | Files                                                       |
+| ------------------------------------ | ----------------------------------------------------------- |
+| CLI flag or help text                | `src/args.ts`, `src/cli.ts`, tests, `README.md`             |
+| Prompt or interaction flow           | `src/scaffold/prompts.ts`, `tests/scaffold/prompts.test.ts` |
+| Runtime or package-manager detection | `src/environment.ts`, `src/package-manager.ts`, tests       |
+| Generated files                      | `templates/vanilla-js/`, `tests/scaffold/template.test.ts`  |
+| Plan, dry-run, or apply behavior     | `src/scaffold/plan.ts`, `src/scaffold/apply.ts`, tests      |
+| Public API surface                   | `src/index.ts`, `tests/exports.test.ts`                     |
+| Build or bundle behavior             | `rollup.config.mjs`, `tsconfig.json`, CI                    |
+| Release behavior                     | `.releaserc`, `scripts/release-commit.mjs`, workflows       |
+| Agent rules or conventions           | `.agents/`, `AGENTS.md`                                     |
+| Human documentation                  | `docs/`, `README.md`                                        |
 
 For the narrative version, see [`docs/architecture.md`](../../docs/architecture.md).
