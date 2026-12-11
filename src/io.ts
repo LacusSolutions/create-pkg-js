@@ -1,30 +1,38 @@
-export interface PromptChoice<T extends string> {
-  description?: string;
-  name: string;
-  value: T;
-}
+import {
+  type PromptConfirmOptions,
+  type PromptSelectOptions,
+  type PromptTextOptions,
+} from './lib/prompts';
 
-export interface PromptConfirmOptions {
-  default?: boolean;
-  message: string;
-}
+export type {
+  PromptChoice,
+  PromptConfirmOptions,
+  PromptSelectOptions,
+  PromptTextOptions,
+} from './lib/prompts';
 
-export interface PromptSelectOptions<T extends string> {
-  choices: ReadonlyArray<PromptChoice<T>>;
-  default?: T;
-  message: string;
-}
-
-export interface PromptTextOptions {
-  default?: string;
-  message: string;
-  validate?: (value: string) => string | true;
-}
-
+/**
+ * Terminal I/O the interaction flow needs, injectable for testing.
+ */
 export interface CliIO {
+  /**
+   * Whether both stdin and stdout are attached to a terminal.
+   */
   isInteractive: boolean;
+  /**
+   * Writes a line to the output.
+   */
   print: (message: string) => void;
+  /**
+   * Asks the user to confirm or deny a statement.
+   */
   promptConfirm: (options: PromptConfirmOptions) => Promise<boolean>;
+  /**
+   * Asks the user to choose one value from a list.
+   */
   promptSelect: <T extends string>(options: PromptSelectOptions<T>) => Promise<T>;
+  /**
+   * Asks the user for free-form text.
+   */
   promptText: (options: PromptTextOptions) => Promise<string>;
 }

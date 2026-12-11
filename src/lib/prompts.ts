@@ -1,0 +1,104 @@
+import { confirm, isCancel, select, text } from '@clack/prompts';
+
+export interface PromptChoice<T extends string> {
+  description?: string;
+  name: string;
+  value: T;
+}
+
+export interface PromptConfirmOptions {
+  default?: boolean;
+  message: string;
+}
+
+export interface PromptSelectOptions<T extends string> {
+  choices: ReadonlyArray<PromptChoice<T>>;
+  default?: T;
+  message: string;
+}
+
+export interface PromptTextOptions {
+  default?: string;
+  message: string;
+  validate?: (value: string) => string | true;
+}
+
+/**
+ * Prompting operations the application needs from the terminal.
+ */
+export interface Prompter {
+  /**
+   * Asks the user to confirm or deny a statement.
+   */
+  confirm: (options: PromptConfirmOptions) => Promise<boolean>;
+  /**
+   * Asks the user to choose one value from a list.
+   */
+  select: <T extends string>(options: PromptSelectOptions<T>) => Promise<T>;
+  /**
+   * Asks the user for free-form text.
+   */
+  text: (options: PromptTextOptions) => Promise<string>;
+}
+
+/**
+ * The select options accepted by the clack prompt, derived from its signature.
+ */
+type SelectChoices<T extends string> = Parameters<typeof select<T>>[0]['options'];
+
+/**
+ * Returns a prompt answer, turning a user cancellation into an error.
+ *
+ * @param answer Value returned by a clack prompt.
+ * @returns The answer when the prompt completed.
+ * @throws {Error} When the user cancels the prompt.
+ */
+function unwrapPrompt<T>(answer: symbol | T): Exclude<T, symbol> {
+  if (isCancel(answer)) {
+    throw new Error('Operation cancelled.');
+  }
+
+  return answer as Exclude<T, symbol>;
+}
+
+/**
+ * Builds the prompter used by the executable.
+ *
+ * @returns Prompting operations backed by `@clack/prompts`.
+ */
+export function createClackPrompter(): Prompter {
+  return {
+    confirm: async (options): Promise<boolean> =>
+      unwrapPrompt(await confirm({ initialValue: options.default, message: options.message })),
+    select: async <T extends string>(options: PromptSelectOptions<T>): Promise<T> =>
+      unwrapPrompt(
+        await select<T>({
+          initialValue: options.default,
+          message: options.message,
+          options: options.choices.map((choice) => ({
+            hint: choice.description,
+            label: choice.name,
+            value: choice.value,
+          })) as SelectChoices<T>,
+        }),
+      ),
+    text: async (options): Promise<string> => {
+      const { validate } = options;
+
+      return unwrapPrompt(
+        await text({
+          defaultValue: options.default,
+          message: options.message,
+          validate:
+            validate === undefined
+              ? undefined
+              : (value): string | undefined => {
+                  const result = validate(value ?? '');
+
+                  return result === true ? undefined : result;
+                },
+        }),
+      );
+    },
+  };
+}
