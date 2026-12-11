@@ -1,6 +1,6 @@
 {
   "name": "create-js-pkg",
-  "version": "1.0.0-next.5",
+  "version": "1.0.0-next.6",
   "description": "Interactive CLI to scaffold JavaScript/TypeScript packages.",
   "license": "MIT",
   "author": {
