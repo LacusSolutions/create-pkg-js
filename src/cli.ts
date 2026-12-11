@@ -1,4 +1,3 @@
-import { createNodeFileSystem, type FileSystem } from './adapters/filesystem';
 import { HELP_TEXT, parseArgs } from './args';
 import { renderBanner } from './banner';
 import {
@@ -10,6 +9,7 @@ import {
 import { type CliIO } from './io';
 import { type Colors, createColors } from './lib/colors';
 import { type CommandRunner, createCommandRunner } from './lib/commands';
+import { createNodeFileSystem, type FileSystem } from './lib/filesystem';
 import { createConsolaLogger } from './lib/logger';
 import { createClackPrompter } from './lib/prompts';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';

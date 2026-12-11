@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createNodeFileSystem } from '../../src/adapters/filesystem';
+import { createNodeFileSystem } from '../../src/lib/filesystem';
 
 describe('createNodeFileSystem', () => {
   describe('when the path does not exist', () => {

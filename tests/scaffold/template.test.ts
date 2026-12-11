@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { join } from 'node:path';
 
-import { createNodeFileSystem } from '../../src/adapters/filesystem';
+import { createNodeFileSystem } from '../../src/lib/filesystem';
 import { DEFAULT_TEMPLATE_ROOT } from '../../src/paths';
 import { loadTemplate } from '../../src/scaffold/template';
 import { createFakeFileSystem } from '../helpers/fakes';

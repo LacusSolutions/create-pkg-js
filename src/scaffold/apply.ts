@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
-import { type FileSystem } from '../adapters/filesystem';
 import { type CommandRunner } from '../lib/commands';
+import { type FileSystem } from '../lib/filesystem';
 import { type ScaffoldPlan } from './plan';
 
 /**

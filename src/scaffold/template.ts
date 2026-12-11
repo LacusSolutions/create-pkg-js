@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { type FileSystem } from '../adapters/filesystem';
+import { type FileSystem } from '../lib/filesystem';
 import { isSafeRelativePath } from './paths';
 
 export interface TemplateManifestFile {

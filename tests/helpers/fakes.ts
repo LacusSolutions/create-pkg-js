@@ -1,6 +1,6 @@
-import { type FileSystem } from '../../src/adapters/filesystem';
 import { type CliIO, type PromptSelectOptions } from '../../src/io';
 import { type CommandRunner } from '../../src/lib/commands';
+import { type FileSystem } from '../../src/lib/filesystem';
 
 export interface FakeIO extends CliIO {
   output: string[];

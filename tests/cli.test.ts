@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
-import { createNodeFileSystem } from '../src/adapters/filesystem';
 import { HELP_TEXT } from '../src/args';
 import { type CliDependencies, formatRuntime, run } from '../src/cli';
+import { createNodeFileSystem } from '../src/lib/filesystem';
 import { DEFAULT_TEMPLATE_ROOT } from '../src/paths';
 import { createFakeCommandRunner, createFakeIO } from './helpers/fakes';
 
