@@ -1,5 +1,4 @@
-import { cac } from 'cac';
-
+import { type ArgumentOption, createArgumentParser } from './lib/argument-parser';
 import { isSupportedPackageManager, type SupportedPackageManager } from './package-manager';
 
 export interface CliOptions {
@@ -52,6 +51,20 @@ const VALUE_OPTIONS: readonly ValueOption[] = [
     long: '--package-manager',
     short: '-p',
   },
+];
+
+const PARSER_OPTIONS: readonly ArgumentOption[] = [
+  ...VALUE_OPTIONS.map(({ description, long, short }) => ({
+    description,
+    long,
+    short,
+    value: true,
+  })),
+  { description: 'Accept defaults and skip prompts', long: '--yes', short: '-y' },
+  { description: 'Print the plan without writing', long: '--dry-run' },
+  { description: 'Skip dependency installation', long: '--no-install' },
+  { description: 'Skip git init', long: '--no-git' },
+  { description: 'Show this help message', long: '--help', short: '-h' },
 ];
 
 const KNOWN_OPTION_KEYS = new Set([
@@ -151,19 +164,7 @@ function readValueOptions(argv: readonly string[]): Partial<CliOptions> {
  *   with another target directory.
  */
 export function parseArgs(argv: readonly string[]): CliOptions {
-  const cli = cac('create-js-pkg');
-
-  cli.globalCommand.ignoreOptionDefaultValue();
-  VALUE_OPTIONS.forEach((option) => {
-    cli.option(`${option.short}, ${option.long} <value>`, option.description);
-  });
-  cli.option('-y, --yes', 'Accept defaults and skip prompts');
-  cli.option('--dry-run', 'Print the plan without writing');
-  cli.option('--no-install', 'Skip dependency installation');
-  cli.option('--no-git', 'Skip git init');
-  cli.option('-h, --help', 'Show this help message');
-
-  const parsed = cli.parse(['node', 'create-js-pkg', ...argv], { run: false });
+  const parsed = createArgumentParser('create-js-pkg').parse(PARSER_OPTIONS, argv);
 
   for (const key of Object.keys(parsed.options)) {
     if (key !== '--' && !KNOWN_OPTION_KEYS.has(key)) {
