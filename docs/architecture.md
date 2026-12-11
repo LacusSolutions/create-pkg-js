@@ -40,7 +40,7 @@ process start
 | `src/package-manager.ts`     | Supported managers, detection normalization, defaults, test command            |
 | `src/paths.ts`               | `DEFAULT_TEMPLATE_ROOT`, resolving `templates/` from source or bundle          |
 | `src/adapters/filesystem.ts` | `FileSystem` contract and `node:fs/promises` implementation                    |
-| `src/adapters/commands.ts`   | `CommandRunner` contract and `node:child_process` implementation               |
+| `src/adapters/commands.ts`   | `CommandRunner` contract and execa-backed implementation                       |
 | `src/scaffold/config.ts`     | `PackageConfig`, name validation, directory/name derivation, defaults          |
 | `src/scaffold/prompts.ts`    | Resolving config from flags, prompts, and `--yes` defaults                     |
 | `src/scaffold/template.ts`   | Loading and validating a template manifest and its files                       |
