@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createCommandRunner } from '../../src/adapters/commands';
+import { createCommandRunner } from '../../src/lib/commands';
 
 async function withTempDirectory(test: (cwd: string) => Promise<void>): Promise<void> {
   const cwd = await mkdtemp(join(tmpdir(), 'create-js-pkg-commands-'));

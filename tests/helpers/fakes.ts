@@ -1,6 +1,6 @@
-import { type CommandRunner } from '../../src/adapters/commands';
 import { type FileSystem } from '../../src/adapters/filesystem';
 import { type CliIO, type PromptSelectOptions } from '../../src/io';
+import { type CommandRunner } from '../../src/lib/commands';
 
 export interface FakeIO extends CliIO {
   output: string[];
@@ -167,8 +167,8 @@ export function createFakeCommandRunner(): FakeCommandRunner {
 
   return {
     calls,
-    run: (command, args, { cwd }): Promise<void> => {
-      calls.push({ args: [...args], command, cwd });
+    run: (command, args, options): Promise<void> => {
+      calls.push({ args: [...args], command, cwd: options?.cwd ?? '' });
 
       return Promise.resolve();
     },

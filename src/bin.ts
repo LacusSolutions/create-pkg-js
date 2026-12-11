@@ -1,8 +1,8 @@
-import { execaSync } from 'execa';
 import { fileURLToPath } from 'node:url';
 
 import { run } from './cli';
 import { shouldRelaunchWithBun } from './environment';
+import { createCommandRunner } from './lib/commands';
 import { createConsolaLogger } from './lib/logger';
 
 /**
@@ -10,11 +10,12 @@ import { createConsolaLogger } from './lib/logger';
  *
  * @returns The child exit code, or `null` when Bun could not be spawned.
  */
-function relaunchWithBun(): null | number {
+async function relaunchWithBun(): Promise<null | number> {
   try {
-    execaSync('bun', [fileURLToPath(import.meta.url), ...process.argv.slice(2)], {
-      stdio: 'inherit',
-    });
+    await createCommandRunner().run('bun', [
+      fileURLToPath(import.meta.url),
+      ...process.argv.slice(2),
+    ]);
 
     return 0;
   } catch (error) {
@@ -27,11 +28,11 @@ function relaunchWithBun(): null | number {
 }
 
 const relaunchExitCode = shouldRelaunchWithBun(process.versions, process.env.npm_config_user_agent)
-  ? relaunchWithBun()
+  ? await relaunchWithBun()
   : null;
 
 if (relaunchExitCode === null) {
-  run().catch((error: unknown) => {
+  await run().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
 
     createConsolaLogger().error(`create-js-pkg: ${message}`);

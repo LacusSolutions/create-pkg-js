@@ -1,6 +1,5 @@
 import pc from 'picocolors';
 
-import { type CommandRunner, createCommandRunner } from './adapters/commands';
 import { createNodeFileSystem, type FileSystem } from './adapters/filesystem';
 import { HELP_TEXT, parseArgs } from './args';
 import { renderBanner } from './banner';
@@ -11,6 +10,7 @@ import {
   type RuntimeVersions,
 } from './environment';
 import { type CliIO } from './io';
+import { type CommandRunner, createCommandRunner } from './lib/commands';
 import { createConsolaLogger } from './lib/logger';
 import { createClackPrompter } from './lib/prompts';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';
