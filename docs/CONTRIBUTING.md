@@ -34,7 +34,7 @@ Thanks for improving the project. This page is the entry point; the linked guide
 
 ## Workflow
 
-1. Branch from the current integration branch. While `1.0.0` is pre-release, that is `next`; after the stable release, it is `main`.
+1. Branch from the current integration branch, `alpha`.
 
    ```bash
    git checkout -b feat/your-feature-name

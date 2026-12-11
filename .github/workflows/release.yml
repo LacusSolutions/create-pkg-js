@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - main # publishes to the `latest` NPM tag
-      - next # publishes to the `next` NPM tag
+      - next # publishes `x.y.z-rc.N` to the `next` NPM tag
+      - beta # publishes to the `beta` NPM tag
+      - alpha # publishes to the `alpha` NPM tag
 
 env:
   HUSKY: 0

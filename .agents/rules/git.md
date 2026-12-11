@@ -3,8 +3,9 @@
 ## Branches
 
 - `main` is stable and publishes the `latest` npm tag.
-- `next` is the prerelease channel and publishes `x.y.z-next.N` under the `next` tag. It is intentionally ahead of `main`; do not force-sync it.
-- Branch feature work from the current integration branch and target that branch in the pull request.
+- Channels move work up in this order: `alpha` (`x.y.z-alpha.N`, tag `alpha`) → `beta` (`x.y.z-beta.N`, tag `beta`) → `next` (`x.y.z-rc.N`, tag `next`) → `main`.
+- `alpha` is the integration branch. `beta` and `next` only receive merges from the channel below and are intentionally ahead of `main`; do not force-sync any channel.
+- Branch feature work from `alpha` and target it in the pull request. Promote by merging, never cherry-picking.
 
 ## Commits
 

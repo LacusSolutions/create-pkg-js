@@ -31,7 +31,7 @@ Rollup bundles `src/bin.ts` into `bin/index.mjs` as ESM with a sourcemap, sheban
 
 ## Release
 
-semantic-release runs on `main` (tag `latest`) and `next` (tag `next`). It publishes to npm, creates the tag and release notes, then `scripts/release-commit.mjs` commits the `package.json` version bump only after a successful publish. CI mirrors the local gates in `.github/workflows/ci.yml`; releasing happens in `.github/workflows/release.yml`.
+semantic-release runs on four channels: `main` (tag `latest`), `next` (`x.y.z-rc.N`, tag `next`), `beta` (`x.y.z-beta.N`, tag `beta`), and `alpha` (`x.y.z-alpha.N`, tag `alpha`). Work moves up by merging `alpha` → `beta` → `next` → `main`. It publishes to npm, creates the tag and release notes, then `scripts/release-commit.mjs` commits the `package.json` version bump only after a successful publish. CI mirrors the local gates in `.github/workflows/ci.yml`; releasing happens in `.github/workflows/release.yml`.
 
 ## Where to change what
 

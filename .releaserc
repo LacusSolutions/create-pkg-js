@@ -3,7 +3,15 @@
     "main",
     {
       "name": "next",
-      "prerelease": "next"
+      "prerelease": "rc"
+    },
+    {
+      "name": "beta",
+      "prerelease": "beta"
+    },
+    {
+      "name": "alpha",
+      "prerelease": "alpha"
     }
   ],
   "plugins": [

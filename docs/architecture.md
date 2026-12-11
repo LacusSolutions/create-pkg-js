@@ -133,7 +133,7 @@ Rollup bundles `src/bin.ts` into `bin/index.mjs`:
 
 ## Release
 
-semantic-release runs on `main` and `next`. It analyzes conventional commits, publishes to npm, creates the tag and release notes, and then commits the `package.json` version bump through `scripts/release-commit.mjs`. The version commit happens only after every publish plugin succeeds, so a failed publish leaves no release commit. See [releasing.md](releasing.md).
+semantic-release runs on `main` (tag `latest`), `next` (`x.y.z-rc.N`, tag `next`), `beta` (`x.y.z-beta.N`, tag `beta`), and `alpha` (`x.y.z-alpha.N`, tag `alpha`), with work promoted by merging `alpha` → `beta` → `next` → `main`. It analyzes conventional commits, publishes to npm, creates the tag and release notes, and then commits the `package.json` version bump through `scripts/release-commit.mjs`. The version commit happens only after every publish plugin succeeds, so a failed publish leaves no release commit. See [releasing.md](releasing.md).
 
 ## Design decisions
 

@@ -132,7 +132,7 @@ bun run gate         # every deterministic gate
 
 Build artifacts are written to `bin/` (git-ignored). The published package contains `bin/`, `templates/`, `README.md`, and `LICENSE`; source, tests, docs, and the agent harness are excluded.
 
-Releases are automated with **semantic-release**. Pushing conventional commits to `main` publishes the next version under the `latest` NPM tag; pushing to `next` publishes prereleases (`x.y.z-next.N`) under the `next` tag.
+Releases are automated with **semantic-release**. Work is promoted through the `alpha` → `beta` → `next` → `main` channels: pushing to `alpha`, `beta`, or `next` publishes prereleases (`x.y.z-alpha.N`, `x.y.z-beta.N`, `x.y.z-rc.N`) under the matching NPM tag, and pushing to `main` publishes the stable version under `latest`.
 
 ## Documentation
 
