@@ -17,7 +17,10 @@ export interface Logger {
 /**
  * Builds the logger used by the executable.
  *
- * @returns A logger backed by consola.
+ * Plain lines go straight to stdout so ASCII art and underscores are not
+ * reformatted as console markup; errors keep consola's formatting.
+ *
+ * @returns A logger backed by consola and stdout.
  */
 export function createConsolaLogger(): Logger {
   return {
@@ -25,7 +28,7 @@ export function createConsolaLogger(): Logger {
       consola.error(message);
     },
     log: (message): void => {
-      consola.log(message);
+      process.stdout.write(`${message}\n`);
     },
   };
 }

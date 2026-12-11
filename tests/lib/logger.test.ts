@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { consola } from 'consola';
 
 import { createConsolaLogger } from '../../src/lib/logger';
 
@@ -33,20 +32,21 @@ describe('createConsolaLogger', () => {
   describe('when logging a plain message', () => {
     it('writes it to the output stream', () => {
       const logger = createConsolaLogger();
-      const originalLevel = consola.level;
+      const output = capture(process.stdout, () => {
+        logger.log('scaffold started');
+      });
 
-      // Consola lowers its level under NODE_ENV=test, hiding plain logs.
-      consola.level = 3;
+      expect(output).toContain('scaffold started');
+    });
 
-      try {
-        const output = capture(process.stdout, () => {
-          logger.log('scaffold started');
-        });
+    it('does not reformat markdown-like characters', () => {
+      const logger = createConsolaLogger();
+      const output = capture(process.stdout, () => {
+        logger.log('  ___ _ __ _');
+      });
 
-        expect(output).toContain('scaffold started');
-      } finally {
-        consola.level = originalLevel;
-      }
+      expect(output).toContain('  ___ _ __ _');
+      expect(output).not.toContain('\u001B[4m');
     });
   });
 
