@@ -1,3 +1,5 @@
+import { cac } from 'cac';
+
 import { isSupportedPackageManager, type SupportedPackageManager } from './package-manager';
 
 export interface CliOptions {
@@ -33,49 +35,111 @@ Examples:
   bunx create-js-pkg my-package --yes
   npx create-js-pkg --name my-package --dry-run`;
 
-const VALUE_OPTIONS = {
-  '-a': 'author',
-  '-d': 'description',
-  '-n': 'name',
-  '-p': 'packageManager',
-  '--author': 'author',
-  '--description': 'description',
-  '--name': 'name',
-  '--package-manager': 'packageManager',
-} as const;
+interface ValueOption {
+  description: string;
+  key: 'author' | 'description' | 'name' | 'packageManager';
+  long: string;
+  short: string;
+}
 
-type ValueKey = (typeof VALUE_OPTIONS)[keyof typeof VALUE_OPTIONS];
-type ValueOption = keyof typeof VALUE_OPTIONS;
+const VALUE_OPTIONS: readonly ValueOption[] = [
+  { description: 'Package author', key: 'author', long: '--author', short: '-a' },
+  { description: 'Package description', key: 'description', long: '--description', short: '-d' },
+  { description: 'Package name', key: 'name', long: '--name', short: '-n' },
+  {
+    description: 'bun, npm, pnpm, or yarn',
+    key: 'packageManager',
+    long: '--package-manager',
+    short: '-p',
+  },
+];
+
+const KNOWN_OPTION_KEYS = new Set([
+  'a',
+  'author',
+  'd',
+  'description',
+  'dryRun',
+  'git',
+  'h',
+  'help',
+  'install',
+  'n',
+  'name',
+  'p',
+  'packageManager',
+  'y',
+  'yes',
+]);
 
 /**
- * Tells whether an option consumes a value.
+ * Finds the value option matching an argument name.
  *
- * @param argument Option name.
- * @returns Whether the option is a value option.
+ * @param name Option spelling without the inline value.
+ * @returns The matching value option, if any.
  */
-function isValueOption(argument: string): argument is ValueOption {
-  return argument in VALUE_OPTIONS;
+function findValueOption(name: string): undefined | ValueOption {
+  return VALUE_OPTIONS.find((option) => option.long === name || option.short === name);
 }
 
 /**
- * Assigns a parsed value option.
+ * Reads string-valued options from the raw arguments.
  *
- * @param options Options being built.
- * @param key Destination property.
- * @param value Raw option value.
+ * Cac hands numeric-looking values back as numbers, so the raw arguments are
+ * the source of truth for names, descriptions, authors, and package managers.
+ *
+ * @param argv Arguments after the executable.
+ * @returns The value options that were present.
+ * @throws {Error} When a value option is missing a value or names an
+ *   unsupported package manager.
  */
-function assignOption(options: CliOptions, key: ValueKey, value: string): void {
-  if (key === 'packageManager') {
-    if (!isSupportedPackageManager(value)) {
-      throw new Error(`Unsupported package manager: ${value}. Use bun, npm, pnpm, or yarn.`);
+function readValueOptions(argv: readonly string[]): Partial<CliOptions> {
+  const values: Partial<CliOptions> = {};
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+
+    if (argument === '--') {
+      break;
     }
 
-    options.packageManager = value;
+    const equalsIndex = argument.indexOf('=');
+    const name = equalsIndex >= 0 ? argument.slice(0, equalsIndex) : argument;
+    const option = findValueOption(name);
 
-    return;
+    if (!option) {
+      continue;
+    }
+
+    let value = equalsIndex >= 0 ? argument.slice(equalsIndex + 1) : undefined;
+
+    if (value === undefined) {
+      value = argv[index + 1];
+
+      if (!value || value.startsWith('-')) {
+        throw new Error(`Missing value for ${name}`);
+      }
+
+      index += 1;
+    }
+
+    if (value === '') {
+      throw new Error(`Missing value for ${name}`);
+    }
+
+    if (option.key === 'packageManager') {
+      if (!isSupportedPackageManager(value)) {
+        throw new Error(`Unsupported package manager: ${value}. Use bun, npm, pnpm, or yarn.`);
+      }
+
+      values.packageManager = value;
+      continue;
+    }
+
+    values[option.key] = value;
   }
 
-  options[key] = value;
+  return values;
 }
 
 /**
@@ -87,70 +151,49 @@ function assignOption(options: CliOptions, key: ValueKey, value: string): void {
  *   with another target directory.
  */
 export function parseArgs(argv: readonly string[]): CliOptions {
-  const options: CliOptions = { dryRun: false, help: false, yes: false };
+  const cli = cac('create-js-pkg');
 
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
+  cli.globalCommand.ignoreOptionDefaultValue();
+  VALUE_OPTIONS.forEach((option) => {
+    cli.option(`${option.short}, ${option.long} <value>`, option.description);
+  });
+  cli.option('-y, --yes', 'Accept defaults and skip prompts');
+  cli.option('--dry-run', 'Print the plan without writing');
+  cli.option('--no-install', 'Skip dependency installation');
+  cli.option('--no-git', 'Skip git init');
+  cli.option('-h, --help', 'Show this help message');
 
-    if (argument === '--help' || argument === '-h') {
-      options.help = true;
-      continue;
+  const parsed = cli.parse(['node', 'create-js-pkg', ...argv], { run: false });
+
+  for (const key of Object.keys(parsed.options)) {
+    if (key !== '--' && !KNOWN_OPTION_KEYS.has(key)) {
+      throw new Error(`Unknown argument: ${key.length > 1 ? `--${key}` : `-${key}`}`);
     }
+  }
 
-    if (argument === '--yes' || argument === '-y') {
-      options.yes = true;
-      continue;
-    }
+  const options: CliOptions = {
+    ...readValueOptions(argv),
+    dryRun: parsed.options.dryRun === true,
+    help: parsed.options.help === true,
+    yes: parsed.options.yes === true,
+  };
 
-    if (argument === '--dry-run') {
-      options.dryRun = true;
-      continue;
-    }
+  if (typeof parsed.options.install === 'boolean') {
+    options.install = parsed.options.install;
+  }
 
-    if (argument === '--no-install') {
-      options.install = false;
-      continue;
-    }
+  if (typeof parsed.options.git === 'boolean') {
+    options.git = parsed.options.git;
+  }
 
-    if (argument === '--no-git') {
-      options.git = false;
-      continue;
-    }
+  const positionals = [...parsed.args, ...((parsed.options['--'] as string[] | undefined) ?? [])];
 
-    const equalsIndex = argument.indexOf('=');
-    const option = equalsIndex >= 0 ? argument.slice(0, equalsIndex) : argument;
-    const inlineValue = equalsIndex >= 0 ? argument.slice(equalsIndex + 1) : undefined;
+  if (positionals.length > 1) {
+    throw new Error('Only one target directory is allowed');
+  }
 
-    if (isValueOption(option)) {
-      let value = inlineValue;
-
-      if (value === undefined) {
-        value = argv[index + 1];
-
-        if (!value || value.startsWith('-')) {
-          throw new Error(`Missing value for ${option}`);
-        }
-
-        index += 1;
-      }
-
-      if (value === '') {
-        throw new Error(`Missing value for ${option}`);
-      }
-
-      assignOption(options, VALUE_OPTIONS[option], value);
-      continue;
-    }
-
-    if (argument.startsWith('-')) {
-      throw new Error(`Unknown argument: ${argument}`);
-    }
-
-    if (options.directory) {
-      throw new Error('Only one target directory is allowed');
-    }
-
-    options.directory = argument;
+  if (positionals.length === 1) {
+    options.directory = positionals[0];
   }
 
   return options;
