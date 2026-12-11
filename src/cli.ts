@@ -1,5 +1,3 @@
-import pc from 'picocolors';
-
 import { createNodeFileSystem, type FileSystem } from './adapters/filesystem';
 import { HELP_TEXT, parseArgs } from './args';
 import { renderBanner } from './banner';
@@ -10,6 +8,7 @@ import {
   type RuntimeVersions,
 } from './environment';
 import { type CliIO } from './io';
+import { type Colors, createColors } from './lib/colors';
 import { type CommandRunner, createCommandRunner } from './lib/commands';
 import { createConsolaLogger } from './lib/logger';
 import { createClackPrompter } from './lib/prompts';
@@ -22,6 +21,7 @@ import { loadTemplate } from './scaffold/template';
 export type { CliIO } from './io';
 
 export interface CliDependencies {
+  colors?: Colors;
   commands?: CommandRunner;
   cwd?: string;
   env?: NodeJS.ProcessEnv;
@@ -86,6 +86,7 @@ export async function run(
   const cwd = dependencies.cwd ?? process.cwd();
   const env = dependencies.env ?? process.env;
   const versions = dependencies.versions ?? (process.versions as RuntimeVersions);
+  const colors = dependencies.colors ?? createColors();
   const runtime = detectRuntime(versions);
   const detected = await detectPackageManager({ cwd, env });
 
@@ -105,9 +106,9 @@ export async function run(
 
   await assertTargetAvailable(fileSystem, config.targetDirectory);
 
-  io.print(`${pc.green('●')} Runtime:          ${pc.bold(formatRuntime(runtime))}`);
-  io.print(`${pc.blue('●')} Package manager:  ${pc.bold(config.packageManager)}`);
-  io.print(`${pc.blue('●')} Target:           ${pc.bold(config.targetDirectory)}`);
+  io.print(`${colors.green('●')} Runtime:          ${colors.bold(formatRuntime(runtime))}`);
+  io.print(`${colors.blue('●')} Package manager:  ${colors.bold(config.packageManager)}`);
+  io.print(`${colors.blue('●')} Target:           ${colors.bold(config.targetDirectory)}`);
   io.print('');
 
   const template = await loadTemplate(
@@ -125,7 +126,9 @@ export async function run(
 
   await applyScaffoldPlan(plan, fileSystem, commandRunner);
 
-  io.print(`${pc.cyan('→')} Created ${pc.bold(config.packageName)} in ${config.targetDirectory}`);
+  io.print(
+    `${colors.cyan('→')} Created ${colors.bold(config.packageName)} in ${config.targetDirectory}`,
+  );
   io.print('');
   io.print('Next steps:');
 
