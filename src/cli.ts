@@ -64,6 +64,9 @@ export function createDefaultIO(): CliIO {
     promptConfirm: prompter.confirm,
     promptSelect: prompter.select,
     promptText: prompter.text,
+    warn: (message: string): void => {
+      logger.warn(message);
+    },
   };
 }
 

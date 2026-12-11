@@ -251,6 +251,7 @@ describe('collectPackageConfig', () => {
       });
 
       expect(registry.checkedNames).toEqual(['react']);
+      expect(io.warnings.join('\n')).toContain('already taken on npm');
       expect(io.output.join('\n')).toContain('already taken on npm');
       expect(io.output.join('\n')).toContain('not forbidden');
       expect(io.output.join('\n')).toContain('@your-scope/react');

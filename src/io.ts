@@ -35,4 +35,8 @@ export interface CliIO {
    * Asks the user for free-form text.
    */
   promptText: (options: PromptTextOptions) => Promise<string>;
+  /**
+   * Writes a warning line to the output.
+   */
+  warn: (message: string) => void;
 }

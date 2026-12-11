@@ -6,6 +6,7 @@ import { type PackageAvailability, type PackageRegistry } from '../../src/lib/np
 export interface FakeIO extends CliIO {
   output: string[];
   promptMessages: string[];
+  warnings: string[];
 }
 
 export interface FakeIOOptions {
@@ -29,11 +30,13 @@ export function createFakeIO({
 }: FakeIOOptions = {}): FakeIO {
   const output: string[] = [];
   const promptMessages: string[] = [];
+  const warnings: string[] = [];
 
   return {
     isInteractive,
     output,
     promptMessages,
+    warnings,
     print: (message): void => {
       output.push(message);
     },
@@ -61,6 +64,10 @@ export function createFakeIO({
       promptMessages.push(options.message);
 
       return Promise.resolve(textAnswers.shift() ?? options.default ?? '');
+    },
+    warn: (message): void => {
+      output.push(message);
+      warnings.push(message);
     },
   };
 }

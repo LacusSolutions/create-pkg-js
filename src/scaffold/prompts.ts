@@ -105,7 +105,7 @@ async function resolveAvailablePackageName(
       return { name: candidate, private: false };
     }
 
-    io.print(takenNameWarning(candidate));
+    io.warn(takenNameWarning(candidate));
 
     if (options.yes) {
       io.print(`Keeping "${candidate}" and marking the project as private.`);
