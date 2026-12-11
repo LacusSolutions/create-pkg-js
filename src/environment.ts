@@ -1,5 +1,7 @@
-import { type Agent, type AgentName, detect } from 'package-manager-detector';
-import { normalizeAgentVersion, resolveAgent } from 'package-manager-detector/detect';
+import {
+  createPackageManagerDetector,
+  type PackageManagerAgent,
+} from './lib/package-manager-detection';
 
 export type RuntimeName = 'bun' | 'node';
 
@@ -14,7 +16,7 @@ export interface RuntimeInfo {
 }
 
 export interface PackageManagerInfo {
-  agent: Agent | null;
+  agent: null | PackageManagerAgent;
   invoker: string;
 }
 
@@ -26,7 +28,7 @@ export interface DetectPackageManagerOptions {
 
 const DEFAULT_INVOKER = 'npx create-js-pkg';
 
-const INVOKERS: Partial<Record<Agent, string>> = {
+const INVOKERS: Partial<Record<PackageManagerAgent, string>> = {
   'bun': 'bunx create-js-pkg',
   'deno': 'deno run -A npm:create-js-pkg',
   'npm': DEFAULT_INVOKER,
@@ -64,24 +66,8 @@ export function detectRuntime(
  * @param userAgent The user agent header, if any.
  * @returns The detected agent, or `null` when unknown/absent.
  */
-export function agentFromUserAgent(userAgent: string | undefined): Agent | null {
-  const header = userAgent?.trim().split(/\s+/)[0];
-
-  if (!header) {
-    return null;
-  }
-
-  const [name, version] = header.split('/');
-
-  if (!name) {
-    return null;
-  }
-
-  try {
-    return resolveAgent(name as AgentName, normalizeAgentVersion(version))?.agent ?? null;
-  } catch {
-    return null;
-  }
+export function agentFromUserAgent(userAgent: string | undefined): null | PackageManagerAgent {
+  return createPackageManagerDetector().agentFromUserAgent(userAgent);
 }
 
 /**
@@ -108,7 +94,7 @@ export function shouldRelaunchWithBun(
  * @param agent The detected package manager agent.
  * @returns A ready-to-run command line.
  */
-export function invokerFor(agent: Agent | null): string {
+export function invokerFor(agent: null | PackageManagerAgent): string {
   if (!agent) {
     return DEFAULT_INVOKER;
   }
@@ -128,7 +114,8 @@ export async function detectPackageManager(
 ): Promise<PackageManagerInfo> {
   const { cwd = process.cwd(), env = process.env } = options;
   const userAgent = options.userAgent ?? env.npm_config_user_agent;
-  const agent = agentFromUserAgent(userAgent) ?? (await detect({ cwd }))?.agent ?? null;
+  const detector = createPackageManagerDetector();
+  const agent = detector.agentFromUserAgent(userAgent) ?? (await detector.detectAgent({ cwd }));
 
   return { agent, invoker: invokerFor(agent) };
 }

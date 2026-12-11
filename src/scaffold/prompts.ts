@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
-import { type Agent } from 'package-manager-detector';
 
 import { type CliOptions } from '../args';
 import { type RuntimeInfo } from '../environment';
 import { type CliIO } from '../io';
+import { type PackageManagerAgent } from '../lib/package-manager-detection';
 import {
   resolvePackageManager,
   resolveTestCommand,
@@ -22,7 +22,7 @@ import {
 
 export interface CollectPackageConfigOptions {
   cwd: string;
-  detectedAgent: Agent | null;
+  detectedAgent: null | PackageManagerAgent;
   io: CliIO;
   now?: () => Date;
   options: CliOptions;

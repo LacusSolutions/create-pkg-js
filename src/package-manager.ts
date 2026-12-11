@@ -1,13 +1,12 @@
-import { type Agent } from 'package-manager-detector';
-
 import { type RuntimeInfo } from './environment';
+import { type PackageManagerAgent } from './lib/package-manager-detection';
 
 export type SupportedPackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
 
 export const SUPPORTED_PACKAGE_MANAGERS = ['bun', 'npm', 'pnpm', 'yarn'] as const;
 
 export interface ResolvePackageManagerOptions {
-  detectedAgent: Agent | null;
+  detectedAgent: null | PackageManagerAgent;
   requested?: SupportedPackageManager;
   runtime: RuntimeInfo;
 }
@@ -28,7 +27,9 @@ export function isSupportedPackageManager(value: string): value is SupportedPack
  * @param agent Detected agent, if any.
  * @returns The supported manager, or `null` when the agent is unsupported.
  */
-export function normalizePackageManager(agent: Agent | null): null | SupportedPackageManager {
+export function normalizePackageManager(
+  agent: null | PackageManagerAgent,
+): null | SupportedPackageManager {
   switch (agent) {
     case 'bun':
       return 'bun';
