@@ -10,7 +10,7 @@ Hard constraints. If a change cannot satisfy one, stop and raise the conflict in
 
 ## Runtime
 
-- The CLI must run on Node.js ≥ 20.17 and Bun ≥ 1.1.
+- The CLI must run on Node.js ≥ 22.13 and Bun ≥ 1.4.
 - Use `node:`-prefixed built-ins. No browser APIs and no Deno-only APIs.
 - Keep the Bun relaunch path in `src/bin.ts`: `bunx` may start the CLI under Node.js first.
 

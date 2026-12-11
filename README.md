@@ -12,7 +12,7 @@ Interactive CLI to scaffold JavaScript packages. It runs on both **Node.js** and
 
 ## Requirements
 
-- **Node.js** 20.17 or newer, or **Bun** 1.1 or newer.
+- **Node.js** 22.13 or newer, or **Bun** 1.4 or newer.
 
 ## Usage
 

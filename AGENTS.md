@@ -4,7 +4,7 @@ Project instructions for any coding agent. Read this file first; load only the l
 
 ## Project
 
-`create-js-pkg` is an interactive CLI that scaffolds JavaScript/TypeScript packages. It runs on **Node.js ≥ 20.17** and **Bun ≥ 1.1**. The current MVP generates a vanilla JavaScript package from a shipped template, optionally installs dependencies, and initializes Git.
+`create-js-pkg` is an interactive CLI that scaffolds JavaScript/TypeScript packages. It runs on **Node.js ≥ 22.13** and **Bun ≥ 1.4**. The current MVP generates a vanilla JavaScript package from a shipped template, optionally installs dependencies, and initializes Git.
 
 ## Ground rules
 
