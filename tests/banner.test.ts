@@ -3,6 +3,8 @@ import { describe, expect, it } from 'bun:test';
 import { renderBanner } from '../src/banner';
 import { type Colors } from '../src/lib/colors';
 
+const VERSION = '1.2.3';
+
 const asciiArt = {
   render: (text: string): string => `ART:${text}`,
 };
@@ -16,28 +18,34 @@ const colors: Colors = {
 };
 
 describe('renderBanner', () => {
-  describe('when the default text is used', () => {
-    it('renders the ASCII art of the package name', () => {
-      expect(renderBanner(undefined, { asciiArt, colors })).toContain('ART:JS PKG');
+  describe('when the default application name is used', () => {
+    it('prints the full name and version', () => {
+      expect(renderBanner(VERSION, { asciiArt, colors })).toContain(
+        'BOLD[create-js-pkg] DIM[v1.2.3]',
+      );
     });
 
     it('includes the subtitle', () => {
-      expect(renderBanner(undefined, { asciiArt, colors })).toContain(
+      expect(renderBanner(VERSION, { asciiArt, colors })).toContain(
         'DIM[scaffold JavaScript & TypeScript packages]',
       );
     });
   });
 
-  describe('when custom text is provided', () => {
-    it('renders the custom ASCII art', () => {
-      expect(renderBanner('HI', { asciiArt, colors })).toContain('ART:HI');
+  describe('when an application name is provided', () => {
+    it('prints that name instead', () => {
+      expect(renderBanner(VERSION, { appName: 'demo-cli', asciiArt, colors })).toContain(
+        'BOLD[demo-cli] DIM[v1.2.3]',
+      );
     });
   });
 
-  describe('when colors are injected', () => {
-    it('applies cyan then bold to every art line', () => {
-      expect(renderBanner('HI', { asciiArt, colors })).toBe(
-        'BOLD[CYAN[ART:HI]]\nDIM[scaffold JavaScript & TypeScript packages]',
+  describe('when colors and ASCII art are injected', () => {
+    it('composes the name, art, and subtitle in order', () => {
+      expect(renderBanner(VERSION, { asciiArt, colors })).toBe(
+        'BOLD[create-js-pkg] DIM[v1.2.3]\n'
+          + 'BOLD[CYAN[ART:JS PKG]]\n'
+          + 'DIM[scaffold JavaScript & TypeScript packages]',
       );
     });
   });

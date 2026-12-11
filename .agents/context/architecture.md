@@ -2,12 +2,13 @@
 
 ## Runtime flow
 
-`src/bin.ts` → `src/cli.ts` → `src/args.ts`, `src/banner.ts`, `src/environment.ts`, `src/scaffold/*`.
+`src/bin.ts` → `src/cli.ts` → `src/args.ts`, `src/banner.ts`, `src/environment.ts`, `src/version.ts`, `src/scaffold/*`.
 
 - `src/bin.ts` is the executable entry point. It relaunches under Bun when `bunx` started it through Node.js; otherwise it calls `run()`.
 - `src/cli.ts` owns the flow: parse arguments, detect runtime and package manager, collect the package config, check the target, load the template, build the plan, then dry-run or apply. It accepts `CliIO` and optional resource implementations so tests never touch the real terminal, filesystem, or processes.
 - `src/args.ts` is pure argument parsing plus `HELP_TEXT`.
-- `src/banner.ts` is pure banner rendering through `src/lib`.
+- `src/banner.ts` is pure banner rendering through `src/lib`, including the application name and package version.
+- `src/version.ts` reads the version from the shipped `package.json` through the injected filesystem.
 - `src/environment.ts` is pure detection with injectable inputs (`versions`, `env`, `cwd`).
 - `src/package-manager.ts` normalizes detected agents, resolves the manager, and returns the test command.
 - `src/io.ts` defines `CliIO`. `src/lib/` holds every external resource boundary: `filesystem` (`FileSystem`), `commands` (`CommandRunner`), and the wrappers for logging, prompts, argument parsing, colors, ASCII art, spinners, tasks, globbing, and package-manager detection.

@@ -41,7 +41,8 @@ tests/
 ├── cli.test.ts
 ├── environment.test.ts
 ├── exports.test.ts
-└── package-manager.test.ts
+├── package-manager.test.ts
+└── version.test.ts
 ```
 
 Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` provides `createFakeIO`, `createFakeFileSystem`, and `createFakeCommandRunner`; prefer them over mocking modules.

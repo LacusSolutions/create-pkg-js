@@ -17,6 +17,7 @@ import { applyScaffoldPlan, assertTargetAvailable } from './scaffold/apply';
 import { buildScaffoldPlan, formatScaffoldPlan } from './scaffold/plan';
 import { collectPackageConfig } from './scaffold/prompts';
 import { loadTemplate } from './scaffold/template';
+import { readPackageVersion } from './version';
 
 export type { CliIO } from './io';
 
@@ -87,10 +88,12 @@ export async function run(
   const env = dependencies.env ?? process.env;
   const versions = dependencies.versions ?? (process.versions as RuntimeVersions);
   const colors = dependencies.colors ?? createColors();
+  const fileSystem = dependencies.fs ?? createNodeFileSystem();
+  const version = await readPackageVersion(fileSystem);
   const runtime = detectRuntime(versions);
   const detected = await detectPackageManager({ cwd, env });
 
-  io.print(renderBanner());
+  io.print(renderBanner(version));
   io.print('');
 
   const config = await collectPackageConfig({
@@ -101,7 +104,6 @@ export async function run(
     options,
     runtime,
   });
-  const fileSystem = dependencies.fs ?? createNodeFileSystem();
   const commandRunner = dependencies.commands ?? createCommandRunner();
 
   await assertTargetAvailable(fileSystem, config.targetDirectory);

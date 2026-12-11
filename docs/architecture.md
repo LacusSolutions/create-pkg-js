@@ -34,11 +34,11 @@ process start
 | `src/bin.ts`                           | Process entry, Bun relaunch, top-level error handling                          |
 | `src/cli.ts`                           | Interaction flow, default terminal I/O, summary and next steps                 |
 | `src/args.ts`                          | Pure argument parsing, `CliOptions`, `HELP_TEXT`                               |
-| `src/banner.ts`                        | Pure banner rendering through the ASCII-art and color resources                |
+| `src/banner.ts`                        | Pure banner rendering with the application name, version, and art              |
 | `src/environment.ts`                   | Runtime detection, user-agent parsing, package-manager detection, invoker text |
 | `src/io.ts`                            | `CliIO` contract for printing and prompting                                    |
 | `src/package-manager.ts`               | Supported managers, detection normalization, defaults, test command            |
-| `src/paths.ts`                         | `DEFAULT_TEMPLATE_ROOT`, resolving `templates/` from source or bundle          |
+| `src/paths.ts`                         | `DEFAULT_TEMPLATE_ROOT` and `PACKAGE_JSON_PATH` resolved from source or bundle |
 | `src/lib/argument-parser.ts`           | `ArgumentParser` contract and cac-backed implementation                        |
 | `src/lib/ascii-art.ts`                 | `AsciiArtRenderer` contract and figlet-backed implementation                   |
 | `src/lib/colors.ts`                    | `Colors` contract and picocolors-backed implementation                         |
@@ -50,6 +50,7 @@ process start
 | `src/lib/prompts.ts`                   | `Prompter` contract, prompt option types, and clack-backed implementation      |
 | `src/lib/spinner.ts`                   | `Spinner` and `SpinnerFactory` contracts and ora-backed implementation         |
 | `src/lib/tasks.ts`                     | `TaskRunner` contract and listr2-backed implementation                         |
+| `src/version.ts`                       | Reading the shipped `package.json` version through `FileSystem`                |
 | `src/scaffold/config.ts`               | `PackageConfig`, name validation, directory/name derivation, defaults          |
 | `src/scaffold/prompts.ts`              | Resolving config from flags, prompts, and `--yes` defaults                     |
 | `src/scaffold/template.ts`             | Loading and validating a template manifest and its files                       |
