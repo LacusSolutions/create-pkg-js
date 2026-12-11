@@ -28,6 +28,7 @@ const REQUIRED_PATHS = [
   '.agents/skills/prepare-pr/SKILL.md',
   '.agents/skills/write-tests/SKILL.md',
   '.agents/standards/cli.md',
+  '.agents/standards/dependencies.md',
   '.agents/standards/documentation.md',
   '.agents/standards/testing.md',
   '.agents/standards/typescript.md',
