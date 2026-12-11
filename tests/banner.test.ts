@@ -1,33 +1,25 @@
 import { describe, expect, it } from 'bun:test';
-import figlet from 'figlet';
 
 import { renderBanner } from '../src/banner';
+
+const asciiArt = {
+  render: (text: string): string => `ART:${text}`,
+};
 
 describe('renderBanner', () => {
   describe('when the default text is used', () => {
     it('renders the ASCII art of the package name', () => {
-      const [firstArtLine = ''] = figlet
-        .textSync('JS PKG')
-        .split('\n')
-        .filter((line) => line.trim() !== '');
-
-      expect(firstArtLine).not.toBe('');
-      expect(renderBanner()).toContain(firstArtLine);
+      expect(renderBanner(undefined, { asciiArt })).toContain('ART:JS PKG');
     });
 
     it('includes the subtitle', () => {
-      expect(renderBanner()).toContain('scaffold JavaScript');
+      expect(renderBanner(undefined, { asciiArt })).toContain('scaffold JavaScript');
     });
   });
 
   describe('when custom text is provided', () => {
     it('renders the custom ASCII art', () => {
-      const [firstArtLine = ''] = figlet
-        .textSync('HI')
-        .split('\n')
-        .filter((line) => line.trim() !== '');
-
-      expect(renderBanner('HI')).toContain(firstArtLine);
+      expect(renderBanner('HI', { asciiArt })).toContain('ART:HI');
     });
   });
 });
