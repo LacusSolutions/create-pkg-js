@@ -30,7 +30,7 @@ pnpm dlx create-js-pkg
 yarn dlx create-js-pkg
 ```
 
-With no arguments, the CLI asks for the package name, description, author, package manager, and whether to install dependencies and initialize Git. The target directory defaults to `./<package-name>`; scoped names such as `@scope/pkg` use the package part (`pkg`).
+With no arguments, the CLI scaffolds into the current directory and asks for the package name, description, author, package manager, and whether to install dependencies and initialize Git. The name prompt suggests the directory's deepest segment, normalized to an npm-safe name: `foo/Bar Baz` suggests `bar-baz`.
 
 The name is checked against the npm registry. If it is already taken, the CLI explains the publishing constraint, recommends a `@scope/` name, and offers to keep the name with `"private": true` or try another one. With `--yes`, the project is marked private automatically.
 
@@ -48,7 +48,7 @@ The name is checked against the npm registry. If it is already taken, the CLI ex
 | `--no-git`                        | Skip `git init`                                  |
 | `-h, --help`                      | Print the usage and exit                         |
 
-The first positional argument is the target directory. Options accept both `--name value` and `--name=value`.
+The first positional argument is the target directory; when omitted, it defaults to `.`. Options accept both `--name value` and `--name=value`.
 
 ```bash
 npx create-js-pkg my-package

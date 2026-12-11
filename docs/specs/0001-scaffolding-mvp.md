@@ -34,7 +34,7 @@ Turn the proof-of-concept CLI into a working scaffolder for a vanilla JavaScript
 Usage: create-js-pkg [directory] [options]
 ```
 
-The positional `directory` is the target project directory. When omitted, it defaults to `./<package-name>`.
+The positional `directory` is the target project directory. When omitted, it defaults to the current working directory (`.`).
 
 | Option                            | Behavior                                      |
 | --------------------------------- | --------------------------------------------- |
@@ -52,30 +52,30 @@ Value options accept both `--option value` and `--option=value`. Unknown options
 
 ### Defaults
 
-| Value           | Default                                                              |
-| --------------- | -------------------------------------------------------------------- |
-| Package name    | `--name`, else the target directory basename, else prompt / required |
-| Description     | `A JavaScript package.`                                              |
-| Author          | empty string                                                         |
-| License         | `MIT`                                                                |
-| Package manager | `--package-manager`, else detected, else runtime default             |
-| Install         | enabled unless `--no-install`                                        |
-| Git init        | enabled unless `--no-git`                                            |
-| Target          | `./<package-name>` when no directory is given                        |
+| Value           | Default                                                                  |
+| --------------- | ------------------------------------------------------------------------ |
+| Package name    | `--name`, else prompt suggested from the target directory, else required |
+| Description     | `A JavaScript package.`                                                  |
+| Author          | empty string                                                             |
+| License         | `MIT`                                                                    |
+| Package manager | `--package-manager`, else detected, else runtime default                 |
+| Install         | enabled unless `--no-install`                                            |
+| Git init        | enabled unless `--no-git`                                                |
+| Target          | the positional directory, else the current working directory             |
 
 ### Name and directory resolution
 
-- A provided directory resolves against the current working directory.
-- If only a directory is given, the package name defaults to its basename.
-- If only a package name is given, the directory defaults to the unscoped segment of the name: `@scope/pkg` becomes `./pkg`.
+- The target directory resolves against the current working directory and defaults to `.`.
+- The target must not be an existing file, and an existing directory must be empty.
+- The package name comes from `--name` when given. Otherwise the name prompt suggests the deepest target directory segment, lowercased and normalized to an npm-safe name: `foo/Bar Baz` suggests `bar-baz`.
 - Names are validated as npm package names: lowercase, URL-safe, at most 214 characters, with optional `@scope/`.
-- When neither a name nor a directory is available, an interactive run prompts for the name; a non-interactive run fails.
+- In an interactive run the suggestion is the prompt's default; `--yes` accepts it directly. A non-interactive run without `--yes` fails.
 
 ### Prompts
 
 Prompts run only for values that flags did not provide and only when `--yes` is absent. The order is:
 
-1. Package name, when it cannot be derived.
+1. Package name, unless `--name` was given, with the normalized directory segment as the default.
 2. Description.
 3. Author.
 4. Package manager, with the detected manager selected.
@@ -84,7 +84,7 @@ Prompts run only for values that flags did not provide and only when `--yes` is 
 
 Before continuing past the name, the CLI checks it against the npm registry. When the name is already taken, it explains that using the name is allowed but publishing under it is not, recommends a scoped `@scope/` name, and offers to keep the name with `"private": true` or try another name. With `--yes`, the project is kept and marked private automatically.
 
-`--yes` skips the prompts and uses the defaults. A non-interactive run without `--yes` fails with an actionable message instead of guessing. A non-interactive run with `--yes` still requires a name or a directory.
+`--yes` skips the prompts and uses the defaults. A non-interactive run without `--yes` fails with an actionable message instead of guessing. A non-interactive run with `--yes` uses the directory-derived name; if normalization leaves nothing usable, it fails with an actionable message.
 
 ### Package manager resolution
 

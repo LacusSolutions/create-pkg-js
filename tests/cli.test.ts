@@ -9,6 +9,7 @@ import { HELP_TEXT } from '../src/args';
 import { type CliDependencies, formatRuntime, run } from '../src/cli';
 import { createNodeFileSystem } from '../src/lib/filesystem';
 import { DEFAULT_TEMPLATE_ROOT, PACKAGE_JSON_PATH } from '../src/paths';
+import { suggestedPackageName } from '../src/scaffold/config';
 import {
   createFakeCommandRunner,
   createFakeFileSystem,
@@ -261,7 +262,7 @@ describe('run', () => {
           confirmAnswers: [false, true],
           isInteractive: true,
           selectAnswers: ['pnpm'],
-          textAnswers: ['A demo package.', 'Ada Lovelace'],
+          textAnswers: ['demo', 'A demo package.', 'Ada Lovelace'],
         });
         const commands = createFakeCommandRunner();
 
@@ -270,6 +271,7 @@ describe('run', () => {
         const packageJson = JSON.parse(await readGenerated(cwd, 'demo/package.json'));
 
         expect(io.promptMessages).toEqual([
+          'Package name',
           'Package description',
           'Author (optional)',
           'Package manager',
@@ -335,14 +337,32 @@ describe('run', () => {
         );
       });
     });
+  });
 
-    it('rejects yes without a name or directory', async () => {
+  describe('when no target directory is given', () => {
+    it('uses the current directory with yes', async () => {
       await withTempDirectory(async (cwd) => {
         const io = createFakeIO();
 
-        await expect(run(['--yes'], io, createDependencies(cwd))).rejects.toThrow(
-          'Package name is required',
-        );
+        await run(['--yes', '--no-install', '--no-git'], io, createDependencies(cwd));
+
+        const packageJson = JSON.parse(await readFile(join(cwd, 'package.json'), 'utf8'));
+
+        expect(packageJson.name).toBe(suggestedPackageName(cwd));
+        expect(plainOutput(io.output)).toContain(cwd);
+      });
+    });
+
+    it('rejects a non-empty current directory', async () => {
+      await withTempDirectory(async (cwd) => {
+        await writeFile(join(cwd, 'existing.txt'), 'keep me');
+
+        const io = createFakeIO();
+
+        await expect(
+          run(['--yes', '--no-install', '--no-git'], io, createDependencies(cwd)),
+        ).rejects.toThrow('Target directory is not empty');
+        expect(io.promptMessages).toEqual([]);
       });
     });
   });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test';
+import { resolve } from 'node:path';
 
 import {
-  directoryFromName,
   nameFromDirectory,
+  resolveTargetDirectory,
+  suggestedPackageName,
   validatePackageName,
 } from '../../src/scaffold/config';
 
@@ -55,12 +57,38 @@ describe('nameFromDirectory', () => {
   });
 });
 
-describe('directoryFromName', () => {
-  it('uses the unscoped segment of a scoped name', () => {
-    expect(directoryFromName('@scope/my-package')).toBe('my-package');
+describe('suggestedPackageName', () => {
+  it('normalizes the deepest path segment', () => {
+    expect(suggestedPackageName('foo/Bar Baz')).toBe('bar-baz');
   });
 
-  it('keeps an unscoped name', () => {
-    expect(directoryFromName('my-package')).toBe('my-package');
+  it('removes accents', () => {
+    expect(suggestedPackageName('/tmp/pacote-Ação')).toBe('pacote-acao');
+  });
+
+  it('collapses separators and trims their edges', () => {
+    expect(suggestedPackageName('/tmp/__my...package__')).toBe('my...package');
+  });
+
+  it('removes invalid punctuation', () => {
+    expect(suggestedPackageName('/tmp/My Package!')).toBe('my-package');
+  });
+
+  it('returns an empty string when nothing usable remains', () => {
+    expect(suggestedPackageName('/tmp/___')).toBe('');
+  });
+});
+
+describe('resolveTargetDirectory', () => {
+  it('uses the current directory when none is given', () => {
+    expect(resolveTargetDirectory('/work')).toBe(resolve('/work'));
+  });
+
+  it('resolves the given directory against the working directory', () => {
+    expect(resolveTargetDirectory('/work', 'foo/Bar Baz')).toBe(resolve('/work', 'foo/Bar Baz'));
+  });
+
+  it('keeps an absolute directory', () => {
+    expect(resolveTargetDirectory('/work', '/tmp/my-package')).toBe(resolve('/tmp/my-package'));
   });
 });

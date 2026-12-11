@@ -25,7 +25,7 @@ function expectedConfig(overrides: Partial<PackageConfig> = {}): PackageConfig {
     packageManager: 'bun',
     packageName: 'demo',
     private: false,
-    targetDirectory: resolve(CWD, 'demo'),
+    targetDirectory: CWD,
     template: 'vanilla-js',
     testCommand: 'bun test',
     year: '2026',
@@ -52,24 +52,25 @@ describe('collectPackageConfig', () => {
       expect(io.promptMessages).toEqual([]);
     });
 
-    it('derives the package name from the directory', async () => {
-      const io = createFakeIO();
+    it('suggests a normalized name from the target directory', async () => {
+      const io = createFakeIO({ isInteractive: true });
 
       const config = await collectPackageConfig({
         cwd: CWD,
         detectedAgent: null,
         io,
         now: NOW,
-        options: createOptions({ directory: 'packages/demo', yes: true }),
+        options: createOptions({ directory: 'foo/Bar Baz' }),
         registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
       });
 
-      expect(config.packageName).toBe('demo');
-      expect(config.targetDirectory).toBe(resolve(CWD, 'packages/demo'));
+      expect(io.promptMessages[0]).toBe('Package name');
+      expect(config.packageName).toBe('bar-baz');
+      expect(config.targetDirectory).toBe(resolve(CWD, 'foo/Bar Baz'));
     });
 
-    it('derives the target from a scoped package name', async () => {
+    it('keeps the current directory when only a name is given', async () => {
       const io = createFakeIO();
 
       const config = await collectPackageConfig({
@@ -83,7 +84,7 @@ describe('collectPackageConfig', () => {
       });
 
       expect(config.packageName).toBe('@scope/pkg');
-      expect(config.targetDirectory).toBe(resolve(CWD, 'pkg'));
+      expect(config.targetDirectory).toBe(CWD);
     });
   });
 
@@ -104,12 +105,30 @@ describe('collectPackageConfig', () => {
       ).rejects.toThrow('Cannot prompt in a non-interactive terminal. Pass --yes to use defaults.');
     });
 
-    it('rejects yes without a name or directory', async () => {
+    it('uses the directory name with yes when no name is given', async () => {
+      const io = createFakeIO();
+
+      const config = await collectPackageConfig({
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ yes: true }),
+        registry: createFakePackageRegistry(),
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(io.promptMessages).toEqual([]);
+      expect(config.packageName).toBe('work');
+      expect(config.targetDirectory).toBe(CWD);
+    });
+
+    it('rejects yes when the directory yields no package name', async () => {
       const io = createFakeIO();
 
       await expect(
         collectPackageConfig({
-          cwd: CWD,
+          cwd: resolve('/work', '___'),
           detectedAgent: null,
           io,
           now: NOW,
@@ -117,7 +136,7 @@ describe('collectPackageConfig', () => {
           registry: createFakePackageRegistry(),
           runtime: BUN_RUNTIME,
         }),
-      ).rejects.toThrow('Package name is required. Pass --name or a target directory.');
+      ).rejects.toThrow('Package name is required.');
     });
   });
 
@@ -249,7 +268,6 @@ describe('collectPackageConfig', () => {
           description: 'A demo package.',
           packageName: 'react',
           private: true,
-          targetDirectory: resolve(CWD, 'react'),
         }),
       );
     });
@@ -290,7 +308,6 @@ describe('collectPackageConfig', () => {
           author: 'Ada Lovelace',
           description: 'A demo package.',
           packageName: 'fresh-name',
-          targetDirectory: resolve(CWD, 'fresh-name'),
         }),
       );
     });
@@ -316,7 +333,6 @@ describe('collectPackageConfig', () => {
         expectedConfig({
           packageName: 'react',
           private: true,
-          targetDirectory: resolve(CWD, 'react'),
         }),
       );
     });

@@ -17,6 +17,7 @@ export interface CliOptions {
 export const HELP_TEXT = `Usage: create-js-pkg [directory] [options]
 
 Scaffold a vanilla JavaScript package with Rollup.
+The target directory defaults to the current directory.
 
 Options:
   -n, --name <name>                Package name

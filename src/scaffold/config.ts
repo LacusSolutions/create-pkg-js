@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
 
 import { type SupportedPackageManager } from '../package-manager';
 
@@ -46,7 +46,7 @@ export function validatePackageName(name: string): null | string {
 }
 
 /**
- * Derives a package name from a target directory.
+ * Reads the deepest segment of a directory path.
  *
  * @param directory Absolute or relative directory path.
  * @returns The directory basename.
@@ -56,13 +56,32 @@ export function nameFromDirectory(directory: string): string {
 }
 
 /**
- * Derives the default directory name from a package name.
+ * Derives a package name from a target directory.
  *
- * Scoped names use the unscoped segment: `@scope/pkg` becomes `pkg`.
+ * The suggestion is the deepest path segment, lowercased and normalized to an
+ * npm-safe name: spaces and other invalid characters become hyphens, accents
+ * are removed, and leading/trailing separators are trimmed.
  *
- * @param name Package name.
- * @returns The directory name.
+ * @param directory Absolute or relative directory path.
+ * @returns The normalized suggestion, or an empty string when none remains.
  */
-export function directoryFromName(name: string): string {
-  return name.includes('/') ? name.slice(name.indexOf('/') + 1) : name;
+export function suggestedPackageName(directory: string): string {
+  return nameFromDirectory(directory)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[._-]+|[._-]+$/g, '');
+}
+
+/**
+ * Resolves the target directory against the working directory.
+ *
+ * @param cwd Current working directory.
+ * @param directory Positional directory argument, if any.
+ * @returns The absolute target directory; the current directory by default.
+ */
+export function resolveTargetDirectory(cwd: string, directory?: string): string {
+  return resolve(cwd, directory ?? '.');
 }

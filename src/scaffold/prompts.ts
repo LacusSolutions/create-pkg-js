@@ -1,5 +1,3 @@
-import { resolve } from 'node:path';
-
 import { type CliOptions } from '../args';
 import { type RuntimeInfo } from '../environment';
 import { type CliIO } from '../io';
@@ -15,9 +13,9 @@ import {
   DEFAULT_DESCRIPTION,
   DEFAULT_LICENSE,
   DEFAULT_TEMPLATE,
-  directoryFromName,
-  nameFromDirectory,
   type PackageConfig,
+  resolveTargetDirectory,
+  suggestedPackageName,
   validatePackageName,
 } from './config';
 
@@ -63,7 +61,8 @@ function takenNameWarning(name: string): string {
 /**
  * Resolves a package name, asking again when the chosen name is taken.
  *
- * @param initialName Name from a flag or directory, if any.
+ * @param initialName Name from a flag, if any.
+ * @param suggestedName Name derived from the target directory.
  * @param options Parsed flags, including `--yes`.
  * @param io Terminal I/O used for warnings and prompts.
  * @param registry Registry queried for name availability.
@@ -72,22 +71,26 @@ function takenNameWarning(name: string): string {
  */
 async function resolveAvailablePackageName(
   initialName: string | undefined,
+  suggestedName: string,
   options: CliOptions,
   io: CliIO,
   registry: PackageRegistry,
 ): Promise<ResolvedName> {
   let candidate = initialName;
+  let useSuggestion = initialName === undefined;
 
   for (;;) {
     if (!candidate) {
       if (options.yes) {
-        throw new Error('Package name is required. Pass --name or a target directory.');
+        candidate = suggestedName;
+      } else {
+        candidate = await io.promptText({
+          default: useSuggestion && suggestedName ? suggestedName : undefined,
+          message: 'Package name',
+          validate: (value) => validatePackageName(value) ?? true,
+        });
+        useSuggestion = false;
       }
-
-      candidate = await io.promptText({
-        message: 'Package name',
-        validate: (value) => validatePackageName(value) ?? true,
-      });
     }
 
     const nameError = validatePackageName(candidate);
@@ -154,17 +157,15 @@ export async function collectPackageConfig({
     runtime,
   });
 
-  const initialName =
-    options.name
-    ?? (options.directory ? nameFromDirectory(resolve(cwd, options.directory)) : undefined);
+  const targetDirectory = resolveTargetDirectory(cwd, options.directory);
   const { name: packageName, private: isPrivate } = await resolveAvailablePackageName(
-    initialName,
+    options.name,
+    suggestedPackageName(targetDirectory),
     options,
     io,
     registry,
   );
 
-  const targetDirectory = resolve(cwd, options.directory ?? `./${directoryFromName(packageName)}`);
   const description =
     options.description
     ?? (options.yes

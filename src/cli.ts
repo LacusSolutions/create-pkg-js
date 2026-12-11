@@ -16,6 +16,7 @@ import { createClackPrompter } from './lib/prompts';
 import { createTerminal, type Terminal } from './lib/terminal';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';
 import { applyScaffoldPlan, assertTargetAvailable } from './scaffold/apply';
+import { resolveTargetDirectory } from './scaffold/config';
 import { buildScaffoldPlan, formatScaffoldPlan } from './scaffold/plan';
 import { collectPackageConfig } from './scaffold/prompts';
 import { loadTemplate } from './scaffold/template';
@@ -100,6 +101,9 @@ export async function run(
   const versions = dependencies.versions ?? (process.versions as RuntimeVersions);
   const runtime = detectRuntime(versions);
   const detected = await detectPackageManager({ cwd, env });
+  const targetDirectory = resolveTargetDirectory(cwd, options.directory);
+
+  await assertTargetAvailable(fileSystem, targetDirectory);
 
   const config = await collectPackageConfig({
     cwd,
@@ -111,8 +115,6 @@ export async function run(
     runtime,
   });
   const commandRunner = dependencies.commands ?? createCommandRunner();
-
-  await assertTargetAvailable(fileSystem, config.targetDirectory);
 
   io.print(`${colors.green('●')} Runtime:          ${colors.bold(formatRuntime(runtime))}`);
   io.print(`${colors.blue('●')} Package manager:  ${colors.bold(config.packageManager)}`);
