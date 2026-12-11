@@ -11,7 +11,7 @@
 - `src/version.ts` reads the version from the shipped `package.json` through the injected filesystem.
 - `src/environment.ts` is pure detection with injectable inputs (`versions`, `env`, `cwd`).
 - `src/package-manager.ts` normalizes detected agents, resolves the manager, and returns the test command.
-- `src/io.ts` defines `CliIO`. `src/lib/` holds every external resource boundary: `filesystem` (`FileSystem`), `commands` (`CommandRunner`), `terminal` (`Terminal`), and the wrappers for logging, prompts, argument parsing, colors, ASCII art, spinners, tasks, globbing, and package-manager detection.
+- `src/io.ts` defines `CliIO`. `src/lib/` holds every external resource boundary: `filesystem` (`FileSystem`), `commands` (`CommandRunner`), `terminal` (`Terminal`), `npm-registry` (`PackageRegistry`), and the wrappers for logging, prompts, argument parsing, colors, ASCII art, spinners, tasks, globbing, and package-manager detection.
 - `src/scaffold/` is the feature: `config` (validation/defaults), `prompts` (flags/prompts/`--yes`), `template` (manifest loading), `render` (`{{key}}` placeholders), `paths` (path safety), `plan` (pure file+command plan), `apply` (conflict check and effects).
 - `src/index.ts` is the public barrel. Only the symbols it exports are API.
 

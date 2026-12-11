@@ -25,6 +25,7 @@ tests/
 │   ├── filesystem.test.ts
 │   ├── glob.test.ts
 │   ├── logger.test.ts
+│   ├── npm-registry.test.ts
 │   ├── package-manager-detection.test.ts
 │   ├── prompts.test.ts
 │   ├── spinner.test.ts

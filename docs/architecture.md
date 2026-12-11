@@ -46,6 +46,7 @@ process start
 | `src/lib/filesystem.ts`                | `FileSystem` contract and `node:fs/promises` implementation                    |
 | `src/lib/glob.ts`                      | `Globber` contract and tinyglobby-backed implementation                        |
 | `src/lib/logger.ts`                    | `Logger` contract and consola-backed implementation                            |
+| `src/lib/npm-registry.ts`              | `PackageRegistry` contract and npm registry implementation                     |
 | `src/lib/package-manager-detection.ts` | `PackageManagerDetector` contract and detector-backed implementation           |
 | `src/lib/prompts.ts`                   | `Prompter` contract, prompt option types, and clack-backed implementation      |
 | `src/lib/spinner.ts`                   | `Spinner` and `SpinnerFactory` contracts and ora-backed implementation         |
