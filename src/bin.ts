@@ -1,9 +1,9 @@
-import { consola } from 'consola';
 import { execaSync } from 'execa';
 import { fileURLToPath } from 'node:url';
 
 import { run } from './cli';
 import { shouldRelaunchWithBun } from './environment';
+import { createConsolaLogger } from './lib/logger';
 
 /**
  * Re-executes the CLI with Bun, preserving arguments and terminal I/O.
@@ -34,7 +34,7 @@ if (relaunchExitCode === null) {
   run().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
 
-    consola.error(`create-js-pkg: ${message}`);
+    createConsolaLogger().error(`create-js-pkg: ${message}`);
     process.exitCode = 1;
   });
 } else {

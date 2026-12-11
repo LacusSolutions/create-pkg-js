@@ -1,5 +1,4 @@
 import { confirm, isCancel, select, text } from '@clack/prompts';
-import { consola } from 'consola';
 import pc from 'picocolors';
 
 import { type CommandRunner, createCommandRunner } from './adapters/commands';
@@ -18,6 +17,7 @@ import {
   type PromptSelectOptions,
   type PromptTextOptions,
 } from './io';
+import { createConsolaLogger } from './lib/logger';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';
 import { applyScaffoldPlan, assertTargetAvailable } from './scaffold/apply';
 import { buildScaffoldPlan, formatScaffoldPlan } from './scaffold/plan';
@@ -72,10 +72,12 @@ type SelectChoices<T extends string> = Parameters<typeof select<T>>[0]['options'
  * @returns Printing and prompting functions bound to the current process.
  */
 export function createDefaultIO(): CliIO {
+  const logger = createConsolaLogger();
+
   return {
     isInteractive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     print: (message: string): void => {
-      consola.log(message);
+      logger.log(message);
     },
     promptConfirm: async (options: PromptConfirmOptions) =>
       unwrapPrompt(await confirm({ initialValue: options.default, message: options.message })),
