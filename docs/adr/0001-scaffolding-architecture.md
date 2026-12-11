@@ -28,9 +28,10 @@ The module shape is:
 src/
 ├── cli.ts                  # composition root and terminal flow
 ├── paths.ts                # resolves the shipped template directory
-├── adapters/
+├── lib/
 │   ├── commands.ts         # injectable process runner
-│   └── filesystem.ts       # injectable filesystem access
+│   ├── filesystem.ts       # injectable filesystem access
+│   └── ...                 # one interface + factory per external resource
 └── scaffold/
     ├── config.ts           # PackageConfig, defaults, validation
     ├── prompts.ts          # interactive collection into PackageConfig

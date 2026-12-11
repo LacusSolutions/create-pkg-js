@@ -5,22 +5,22 @@
 `src/bin.ts` → `src/cli.ts` → `src/args.ts`, `src/banner.ts`, `src/environment.ts`, `src/scaffold/*`.
 
 - `src/bin.ts` is the executable entry point. It relaunches under Bun when `bunx` started it through Node.js; otherwise it calls `run()`.
-- `src/cli.ts` owns the flow: parse arguments, detect runtime and package manager, collect the package config, check the target, load the template, build the plan, then dry-run or apply. It accepts `CliIO` and optional adapters so tests never touch the real terminal, filesystem, or processes.
+- `src/cli.ts` owns the flow: parse arguments, detect runtime and package manager, collect the package config, check the target, load the template, build the plan, then dry-run or apply. It accepts `CliIO` and optional resource implementations so tests never touch the real terminal, filesystem, or processes.
 - `src/args.ts` is pure argument parsing plus `HELP_TEXT`.
-- `src/banner.ts` is pure rendering (figlet + picocolors).
+- `src/banner.ts` is pure banner rendering through `src/lib`.
 - `src/environment.ts` is pure detection with injectable inputs (`versions`, `env`, `cwd`).
 - `src/package-manager.ts` normalizes detected agents, resolves the manager, and returns the test command.
-- `src/io.ts` defines `CliIO`. `src/adapters/filesystem.ts` defines `FileSystem`; `src/adapters/commands.ts` defines `CommandRunner`.
+- `src/io.ts` defines `CliIO`. `src/lib/` holds every external resource boundary: `filesystem` (`FileSystem`), `commands` (`CommandRunner`), and the wrappers for logging, prompts, argument parsing, colors, ASCII art, spinners, tasks, globbing, and package-manager detection.
 - `src/scaffold/` is the feature: `config` (validation/defaults), `prompts` (flags/prompts/`--yes`), `template` (manifest loading), `render` (`{{key}}` placeholders), `paths` (path safety), `plan` (pure file+command plan), `apply` (conflict check and effects).
 - `src/index.ts` is the public barrel. Only the symbols it exports are API.
 
 ## Dependency direction
 
-`bin → cli → {args, banner, environment, package-manager, io, adapters, scaffold/*}`. `scaffold/{config,render,paths,plan}` stay pure. `index → public modules` re-exports only. Modules must not import `bin` or `index`, and there must be no cycles.
+`bin → cli → {args, banner, environment, package-manager, io, lib, scaffold/*}`. `scaffold/{config,render,paths,plan}` stay pure. `index → public modules` re-exports only. Application modules import resource interfaces from `src/lib`, never the package directly. Modules must not import `bin` or `index`, and there must be no cycles.
 
 ## Scaffolding model
 
-Plan-then-apply: `buildScaffoldPlan` renders every file and lists every command without I/O; `--dry-run` stops there and prints the plan. `applyScaffoldPlan` writes files and runs commands through the injected adapters. Templates live in `templates/<name>/` with a `template.json` manifest and ship in the npm package.
+Plan-then-apply: `buildScaffoldPlan` renders every file and lists every command without I/O; `--dry-run` stops there and prints the plan. `applyScaffoldPlan` writes files and runs commands through the injected contracts from `src/lib`. Templates live in `templates/<name>/` with a `template.json` manifest and ship in the npm package.
 
 Package manager order: `--package-manager` → invoking agent from `npm_config_user_agent` → runtime default (Bun → `bun`, Node.js → `npm`). The manager controls install and the generated test script (`bun test` or `node --test`).
 
@@ -41,6 +41,7 @@ semantic-release runs on `main` (tag `latest`) and `next` (tag `next`). It publi
 | Runtime or package-manager detection | `src/environment.ts`, `src/package-manager.ts`, tests       |
 | Generated files                      | `templates/vanilla-js/`, `tests/scaffold/template.test.ts`  |
 | Plan, dry-run, or apply behavior     | `src/scaffold/plan.ts`, `src/scaffold/apply.ts`, tests      |
+| Third-party package or platform API  | Matching module in `src/lib/`, its test, and `package.json` |
 | Public API surface                   | `src/index.ts`, `tests/exports.test.ts`                     |
 | Build or bundle behavior             | `rollup.config.mjs`, `tsconfig.json`, CI                    |
 | Release behavior                     | `.releaserc`, `scripts/release-commit.mjs`, workflows       |

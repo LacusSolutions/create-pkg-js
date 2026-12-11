@@ -29,33 +29,43 @@ process start
 
 ## Modules
 
-| Module                       | Responsibility                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------ |
-| `src/bin.ts`                 | Process entry, Bun relaunch, top-level error handling                          |
-| `src/cli.ts`                 | Interaction flow, default terminal I/O, summary and next steps                 |
-| `src/args.ts`                | Pure argument parsing, `CliOptions`, `HELP_TEXT`                               |
-| `src/banner.ts`              | Pure figlet + picocolors banner rendering                                      |
-| `src/environment.ts`         | Runtime detection, user-agent parsing, package-manager detection, invoker text |
-| `src/io.ts`                  | `CliIO` contract for printing and prompting                                    |
-| `src/package-manager.ts`     | Supported managers, detection normalization, defaults, test command            |
-| `src/paths.ts`               | `DEFAULT_TEMPLATE_ROOT`, resolving `templates/` from source or bundle          |
-| `src/adapters/filesystem.ts` | `FileSystem` contract and `node:fs/promises` implementation                    |
-| `src/adapters/commands.ts`   | `CommandRunner` contract and execa-backed implementation                       |
-| `src/scaffold/config.ts`     | `PackageConfig`, name validation, directory/name derivation, defaults          |
-| `src/scaffold/prompts.ts`    | Resolving config from flags, prompts, and `--yes` defaults                     |
-| `src/scaffold/template.ts`   | Loading and validating a template manifest and its files                       |
-| `src/scaffold/render.ts`     | `{{key}}` and `{{json:key}}` placeholder rendering                             |
-| `src/scaffold/paths.ts`      | Rejecting unsafe relative paths inside templates                               |
-| `src/scaffold/plan.ts`       | Building the pure scaffold plan and formatting dry-run output                  |
-| `src/scaffold/apply.ts`      | Target conflict checks, writing files, running post-scaffold commands          |
-| `src/index.ts`               | Public barrel; named exports only                                              |
+| Module                                 | Responsibility                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `src/bin.ts`                           | Process entry, Bun relaunch, top-level error handling                          |
+| `src/cli.ts`                           | Interaction flow, default terminal I/O, summary and next steps                 |
+| `src/args.ts`                          | Pure argument parsing, `CliOptions`, `HELP_TEXT`                               |
+| `src/banner.ts`                        | Pure banner rendering through the ASCII-art and color resources                |
+| `src/environment.ts`                   | Runtime detection, user-agent parsing, package-manager detection, invoker text |
+| `src/io.ts`                            | `CliIO` contract for printing and prompting                                    |
+| `src/package-manager.ts`               | Supported managers, detection normalization, defaults, test command            |
+| `src/paths.ts`                         | `DEFAULT_TEMPLATE_ROOT`, resolving `templates/` from source or bundle          |
+| `src/lib/argument-parser.ts`           | `ArgumentParser` contract and cac-backed implementation                        |
+| `src/lib/ascii-art.ts`                 | `AsciiArtRenderer` contract and figlet-backed implementation                   |
+| `src/lib/colors.ts`                    | `Colors` contract and picocolors-backed implementation                         |
+| `src/lib/commands.ts`                  | `CommandRunner` contract and execa-backed implementation                       |
+| `src/lib/filesystem.ts`                | `FileSystem` contract and `node:fs/promises` implementation                    |
+| `src/lib/glob.ts`                      | `Globber` contract and tinyglobby-backed implementation                        |
+| `src/lib/logger.ts`                    | `Logger` contract and consola-backed implementation                            |
+| `src/lib/package-manager-detection.ts` | `PackageManagerDetector` contract and detector-backed implementation           |
+| `src/lib/prompts.ts`                   | `Prompter` contract, prompt option types, and clack-backed implementation      |
+| `src/lib/spinner.ts`                   | `Spinner` and `SpinnerFactory` contracts and ora-backed implementation         |
+| `src/lib/tasks.ts`                     | `TaskRunner` contract and listr2-backed implementation                         |
+| `src/scaffold/config.ts`               | `PackageConfig`, name validation, directory/name derivation, defaults          |
+| `src/scaffold/prompts.ts`              | Resolving config from flags, prompts, and `--yes` defaults                     |
+| `src/scaffold/template.ts`             | Loading and validating a template manifest and its files                       |
+| `src/scaffold/render.ts`               | `{{key}}` and `{{json:key}}` placeholder rendering                             |
+| `src/scaffold/paths.ts`                | Rejecting unsafe relative paths inside templates                               |
+| `src/scaffold/plan.ts`                 | Building the pure scaffold plan and formatting dry-run output                  |
+| `src/scaffold/apply.ts`                | Target conflict checks, writing files, running post-scaffold commands          |
+| `src/index.ts`                         | Public barrel; named exports only                                              |
 
 ## Dependency rules
 
 - `bin` depends on `cli` and `environment`.
-- `cli` depends on `args`, `banner`, `environment`, `io`, `paths`, `package-manager`, the adapters, and `scaffold/*`.
+- `cli` depends on `args`, `banner`, `environment`, `io`, `paths`, `package-manager`, `src/lib`, and `scaffold/*`.
 - `scaffold/config`, `scaffold/render`, `scaffold/paths`, and `scaffold/plan` are pure: no filesystem, process, or terminal access.
 - `scaffold/prompts` and `scaffold/apply` depend on injected contracts (`CliIO`, `FileSystem`, `CommandRunner`), never on globals.
+- Application modules outside `src/lib/` never import a runtime dependency directly; they import the interface and factory from `src/lib`.
 - `index` re-exports the public surface; it is not imported by runtime modules.
 - No cycles.
 
@@ -69,7 +79,7 @@ Scaffolding is split so that every decision is testable without I/O:
 4. `assertTargetAvailable` rejects file targets and non-empty directories.
 5. `applyScaffoldPlan` creates directories, writes files, and runs the planned commands in the target directory.
 
-`--dry-run` stops after step 3 and prints `formatScaffoldPlan`. Tests stop before step 5 or use in-memory adapters.
+`--dry-run` stops after step 3 and prints `formatScaffoldPlan`. Tests stop before step 5 or use in-memory fakes.
 
 ## Package-manager resolution
 
@@ -100,7 +110,7 @@ Entries may set `"render": false` to copy a file verbatim; rendering is on by de
 
 The CLI keeps process and filesystem access at the edges:
 
-- `run(argv, io, dependencies)` accepts terminal I/O plus `FileSystem`, `CommandRunner`, `cwd`, `env`, `process.versions`, the clock, and the template root.
+- `run(argv, io, dependencies)` accepts terminal I/O plus `Colors`, `FileSystem`, `CommandRunner`, `cwd`, `env`, `process.versions`, the clock, and the template root.
 - `detectRuntime(versions)` accepts `process.versions` as a parameter.
 - `detectPackageManager({ cwd, env })` accepts the working directory and environment.
 - `parseArgs`, `renderBanner`, and everything under `scaffold/` except `apply` and `prompts` are pure.
@@ -126,6 +136,7 @@ semantic-release runs on `main` and `next`. It analyzes conventional commits, pu
 
 - **Functional API.** No classes around the CLI; behavior is composed from small functions.
 - **Plan-then-apply.** All file content and command decisions happen in a pure plan; effects are isolated in one adapter-driven step.
+- **Dependency inversion.** Every third-party package and platform resource sits behind an interface and a factory in `src/lib/`; consumers import the contract, not the package. Replacing a library is a local change.
 - **Injected process state.** Runtime versions, environment, working directory, terminal I/O, filesystem, and command runner are parameters, not globals.
 - **Dual runtime.** Node.js and Bun are both first-class; generated projects and the CLI itself use the same source on both.
 - **Shipped templates.** Templates are real files under `templates/`, not embedded strings, so they can be read, diffed, and tested.
@@ -142,7 +153,7 @@ semantic-release runs on `main` and `next`. It analyzes conventional commits, pu
 | Runtime or package-manager detection | `src/environment.ts`, `src/package-manager.ts`, tests       |
 | Generated files                      | `templates/vanilla-js/`, `tests/scaffold/template.test.ts`  |
 | Plan or dry-run output               | `src/scaffold/plan.ts`, `tests/scaffold/plan.test.ts`       |
-| Filesystem or command effects        | `src/scaffold/apply.ts`, `src/adapters/`, tests             |
+| Filesystem or command effects        | `src/scaffold/apply.ts`, `src/lib/`, tests                  |
 | Public API surface                   | `src/index.ts`, `tests/exports.test.ts`                     |
 | Build or bundle behavior             | `rollup.config.mjs`, `tsconfig.json`, CI                    |
 | Release behavior                     | `.releaserc`, `scripts/release-commit.mjs`, workflows       |

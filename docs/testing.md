@@ -15,10 +15,20 @@ One test file per source module, under `tests/`, named `<module>.test.ts`:
 
 ```text
 tests/
-├── adapters/
-│   └── filesystem.test.ts
 ├── helpers/
 │   └── fakes.ts
+├── lib/
+│   ├── argument-parser.test.ts
+│   ├── ascii-art.test.ts
+│   ├── colors.test.ts
+│   ├── commands.test.ts
+│   ├── filesystem.test.ts
+│   ├── glob.test.ts
+│   ├── logger.test.ts
+│   ├── package-manager-detection.test.ts
+│   ├── prompts.test.ts
+│   ├── spinner.test.ts
+│   └── tasks.test.ts
 ├── scaffold/
 │   ├── apply.test.ts
 │   ├── config.test.ts
