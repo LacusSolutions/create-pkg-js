@@ -12,6 +12,7 @@ import { type CommandRunner, createCommandRunner } from './lib/commands';
 import { createNodeFileSystem, type FileSystem } from './lib/filesystem';
 import { createConsolaLogger } from './lib/logger';
 import { createClackPrompter } from './lib/prompts';
+import { createTerminal, type Terminal } from './lib/terminal';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';
 import { applyScaffoldPlan, assertTargetAvailable } from './scaffold/apply';
 import { buildScaffoldPlan, formatScaffoldPlan } from './scaffold/plan';
@@ -29,6 +30,7 @@ export interface CliDependencies {
   fs?: FileSystem;
   now?: () => Date;
   templateRoot?: string;
+  terminal?: Terminal;
   versions?: RuntimeVersions;
 }
 
@@ -88,12 +90,13 @@ export async function run(
   const env = dependencies.env ?? process.env;
   const versions = dependencies.versions ?? (process.versions as RuntimeVersions);
   const colors = dependencies.colors ?? createColors();
+  const terminal = dependencies.terminal ?? createTerminal();
   const fileSystem = dependencies.fs ?? createNodeFileSystem();
   const version = await readPackageVersion(fileSystem);
   const runtime = detectRuntime(versions);
   const detected = await detectPackageManager({ cwd, env });
 
-  io.print(renderBanner(version));
+  io.print(renderBanner(version, { colors, columns: terminal.columns() }));
   io.print('');
 
   const config = await collectPackageConfig({

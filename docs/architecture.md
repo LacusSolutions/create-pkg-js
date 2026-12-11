@@ -34,7 +34,7 @@ process start
 | `src/bin.ts`                           | Process entry, Bun relaunch, top-level error handling                          |
 | `src/cli.ts`                           | Interaction flow, default terminal I/O, summary and next steps                 |
 | `src/args.ts`                          | Pure argument parsing, `CliOptions`, `HELP_TEXT`                               |
-| `src/banner.ts`                        | Pure banner rendering with the application name, version, and art              |
+| `src/banner.ts`                        | Pure banner rendering with the application name, version, and width-aware art  |
 | `src/environment.ts`                   | Runtime detection, user-agent parsing, package-manager detection, invoker text |
 | `src/io.ts`                            | `CliIO` contract for printing and prompting                                    |
 | `src/package-manager.ts`               | Supported managers, detection normalization, defaults, test command            |
@@ -50,6 +50,7 @@ process start
 | `src/lib/prompts.ts`                   | `Prompter` contract, prompt option types, and clack-backed implementation      |
 | `src/lib/spinner.ts`                   | `Spinner` and `SpinnerFactory` contracts and ora-backed implementation         |
 | `src/lib/tasks.ts`                     | `TaskRunner` contract and listr2-backed implementation                         |
+| `src/lib/terminal.ts`                  | `Terminal` contract and `process.stdout` implementation                        |
 | `src/version.ts`                       | Reading the shipped `package.json` version through `FileSystem`                |
 | `src/scaffold/config.ts`               | `PackageConfig`, name validation, directory/name derivation, defaults          |
 | `src/scaffold/prompts.ts`              | Resolving config from flags, prompts, and `--yes` defaults                     |

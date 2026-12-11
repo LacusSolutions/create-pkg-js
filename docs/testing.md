@@ -28,7 +28,8 @@ tests/
 │   ├── package-manager-detection.test.ts
 │   ├── prompts.test.ts
 │   ├── spinner.test.ts
-│   └── tasks.test.ts
+│   ├── tasks.test.ts
+│   └── terminal.test.ts
 ├── scaffold/
 │   ├── apply.test.ts
 │   ├── config.test.ts
