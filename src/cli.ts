@@ -1,4 +1,4 @@
-import { confirm, input, select } from '@inquirer/prompts';
+import { confirm, isCancel, select, text } from '@clack/prompts';
 import pc from 'picocolors';
 
 import { type CommandRunner, createCommandRunner } from './adapters/commands';
@@ -46,6 +46,26 @@ export function formatRuntime(runtime: RuntimeInfo): string {
 }
 
 /**
+ * Returns a prompt answer, turning a user cancellation into an error.
+ *
+ * @param answer Value returned by a clack prompt.
+ * @returns The answer when the prompt completed.
+ * @throws {Error} When the user cancels the prompt.
+ */
+function unwrapPrompt<T>(answer: symbol | T): Exclude<T, symbol> {
+  if (isCancel(answer)) {
+    throw new Error('Operation cancelled.');
+  }
+
+  return answer as Exclude<T, symbol>;
+}
+
+/**
+ * The select options accepted by the clack prompt, derived from its signature.
+ */
+type SelectChoices<T extends string> = Parameters<typeof select<T>>[0]['options'];
+
+/**
  * Builds the real terminal I/O used by the executable entry point.
  *
  * @returns Printing and prompting functions bound to the current process.
@@ -56,24 +76,38 @@ export function createDefaultIO(): CliIO {
     print: (message: string): void => {
       console.info(message);
     },
-    promptConfirm: (options: PromptConfirmOptions) =>
-      confirm({ default: options.default, message: options.message }),
-    promptSelect: <T extends string>(options: PromptSelectOptions<T>) =>
-      select<T>({
-        choices: options.choices.map((choice) => ({
-          description: choice.description,
-          name: choice.name,
-          value: choice.value,
-        })),
-        default: options.default,
-        message: options.message,
-      }),
-    promptText: (options: PromptTextOptions) =>
-      input({
-        default: options.default,
-        message: options.message,
-        validate: options.validate,
-      }),
+    promptConfirm: async (options: PromptConfirmOptions) =>
+      unwrapPrompt(await confirm({ initialValue: options.default, message: options.message })),
+    promptSelect: async <T extends string>(options: PromptSelectOptions<T>): Promise<T> =>
+      unwrapPrompt(
+        await select<T>({
+          initialValue: options.default,
+          message: options.message,
+          options: options.choices.map((choice) => ({
+            hint: choice.description,
+            label: choice.name,
+            value: choice.value,
+          })) as SelectChoices<T>,
+        }),
+      ),
+    promptText: async (options: PromptTextOptions): Promise<string> => {
+      const { validate } = options;
+
+      return unwrapPrompt(
+        await text({
+          defaultValue: options.default,
+          message: options.message,
+          validate:
+            validate === undefined
+              ? undefined
+              : (value): string | undefined => {
+                  const result = validate(value ?? '');
+
+                  return result === true ? undefined : result;
+                },
+        }),
+      );
+    },
   };
 }
 
