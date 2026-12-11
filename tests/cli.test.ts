@@ -8,8 +8,8 @@ import { stripVTControlCharacters } from 'node:util';
 import { HELP_TEXT } from '../src/args';
 import { type CliDependencies, formatRuntime, run } from '../src/cli';
 import { createNodeFileSystem } from '../src/lib/filesystem';
-import { DEFAULT_TEMPLATE_ROOT } from '../src/paths';
-import { createFakeCommandRunner, createFakeIO } from './helpers/fakes';
+import { DEFAULT_TEMPLATE_ROOT, PACKAGE_JSON_PATH } from '../src/paths';
+import { createFakeCommandRunner, createFakeFileSystem, createFakeIO } from './helpers/fakes';
 
 const VERSIONS = { bun: '1.4.5', node: '24.13.1' };
 const NOW = (): Date => new Date(2026, 11, 10);
@@ -64,12 +64,22 @@ describe('formatRuntime', () => {
 
 describe('run', () => {
   describe('when help is requested', () => {
-    it('prints the usage without touching the filesystem', async () => {
+    it('prints the banner and the usage', async () => {
       const io = createFakeIO({ isInteractive: true });
+      const fs = createFakeFileSystem({
+        files: { [PACKAGE_JSON_PATH]: JSON.stringify({ version: '9.9.9' }) },
+      });
 
-      await run(['--help'], io);
+      await run(['--help'], io, {
+        fs,
+        terminal: { columns: () => 120 },
+      });
 
-      expect(io.output).toEqual([HELP_TEXT]);
+      expect(io.output).toHaveLength(3);
+      expect(io.output[0]).toContain('v9.9.9');
+      expect(io.output[0]).toContain('scaffold JavaScript & TypeScript packages');
+      expect(io.output[1]).toBe('');
+      expect(io.output[2]).toBe(HELP_TEXT);
       expect(io.promptMessages).toEqual([]);
     });
   });

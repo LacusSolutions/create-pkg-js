@@ -79,6 +79,13 @@ export async function run(
   dependencies: CliDependencies = {},
 ): Promise<void> {
   const options = parseArgs(argv);
+  const colors = dependencies.colors ?? createColors();
+  const terminal = dependencies.terminal ?? createTerminal();
+  const fileSystem = dependencies.fs ?? createNodeFileSystem();
+  const version = await readPackageVersion(fileSystem);
+
+  io.print(renderBanner(version, { colors, columns: terminal.columns() }));
+  io.print('');
 
   if (options.help) {
     io.print(HELP_TEXT);
@@ -89,15 +96,8 @@ export async function run(
   const cwd = dependencies.cwd ?? process.cwd();
   const env = dependencies.env ?? process.env;
   const versions = dependencies.versions ?? (process.versions as RuntimeVersions);
-  const colors = dependencies.colors ?? createColors();
-  const terminal = dependencies.terminal ?? createTerminal();
-  const fileSystem = dependencies.fs ?? createNodeFileSystem();
-  const version = await readPackageVersion(fileSystem);
   const runtime = detectRuntime(versions);
   const detected = await detectPackageManager({ cwd, env });
-
-  io.print(renderBanner(version, { colors, columns: terminal.columns() }));
-  io.print('');
 
   const config = await collectPackageConfig({
     cwd,
