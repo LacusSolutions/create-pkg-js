@@ -14,6 +14,7 @@ export interface PackageConfig {
   license: string;
   packageManager: SupportedPackageManager;
   packageName: string;
+  private: boolean;
   targetDirectory: string;
   template: string;
   testCommand: string;

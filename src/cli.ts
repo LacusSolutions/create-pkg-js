@@ -11,6 +11,7 @@ import { type Colors, createColors } from './lib/colors';
 import { type CommandRunner, createCommandRunner } from './lib/commands';
 import { createNodeFileSystem, type FileSystem } from './lib/filesystem';
 import { createConsolaLogger } from './lib/logger';
+import { createNpmRegistry, type PackageRegistry } from './lib/npm-registry';
 import { createClackPrompter } from './lib/prompts';
 import { createTerminal, type Terminal } from './lib/terminal';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';
@@ -29,6 +30,7 @@ export interface CliDependencies {
   env?: NodeJS.ProcessEnv;
   fs?: FileSystem;
   now?: () => Date;
+  registry?: PackageRegistry;
   templateRoot?: string;
   terminal?: Terminal;
   versions?: RuntimeVersions;
@@ -105,6 +107,7 @@ export async function run(
     io,
     now: dependencies.now,
     options,
+    registry: dependencies.registry ?? createNpmRegistry(),
     runtime,
   });
   const commandRunner = dependencies.commands ?? createCommandRunner();

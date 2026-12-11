@@ -13,6 +13,7 @@ function createConfig(overrides: Partial<PackageConfig> = {}): PackageConfig {
     license: 'MIT',
     packageManager: 'bun',
     packageName: 'demo',
+    private: false,
     targetDirectory: '/work/demo',
     template: 'fixture',
     testCommand: 'bun test',
@@ -67,6 +68,41 @@ describe('buildScaffoldPlan', () => {
         { args: ['init'], command: 'git', label: 'git init' },
         { args: ['install'], command: 'bun', label: 'bun install' },
       ]);
+    });
+  });
+
+  describe('when the project is private', () => {
+    const template = createTemplate({
+      files: [
+        {
+          contents:
+            '{\n  "name": {{json:packageName}},\n{{privateProperty}}  "version": "0.1.0"\n}',
+          render: true,
+          source: 'package.json.tmpl',
+          target: 'package.json',
+        },
+      ],
+    });
+
+    /**
+     * Renders the fixture package manifest with the given privacy.
+     *
+     * @param isPrivate Whether the project is private.
+     * @returns The parsed manifest.
+     */
+    function renderManifest(isPrivate: boolean): unknown {
+      const contents = buildScaffoldPlan(createConfig({ private: isPrivate }), template).files[0]
+        ?.contents;
+
+      return JSON.parse(contents ?? '{}');
+    }
+
+    it('adds the private flag to package.json', () => {
+      expect(renderManifest(true)).toEqual({ name: 'demo', private: true, version: '0.1.0' });
+    });
+
+    it('omits the private flag for public projects', () => {
+      expect(renderManifest(false)).toEqual({ name: 'demo', version: '0.1.0' });
     });
   });
 

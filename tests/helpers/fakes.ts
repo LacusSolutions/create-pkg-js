@@ -1,6 +1,7 @@
 import { type CliIO, type PromptSelectOptions } from '../../src/io';
 import { type CommandRunner } from '../../src/lib/commands';
 import { type FileSystem } from '../../src/lib/filesystem';
+import { type PackageAvailability, type PackageRegistry } from '../../src/lib/npm-registry';
 
 export interface FakeIO extends CliIO {
   output: string[];
@@ -60,6 +61,31 @@ export function createFakeIO({
       promptMessages.push(options.message);
 
       return Promise.resolve(textAnswers.shift() ?? options.default ?? '');
+    },
+  };
+}
+
+export interface FakePackageRegistry extends PackageRegistry {
+  checkedNames: string[];
+}
+
+/**
+ * Builds a package registry whose answer is queued or computed.
+ *
+ * @param result Fixed availability, or a function of the checked name.
+ * @returns The fake registry and the names it checked.
+ */
+export function createFakePackageRegistry(
+  result: ((name: string) => PackageAvailability) | PackageAvailability = 'available',
+): FakePackageRegistry {
+  const checkedNames: string[] = [];
+
+  return {
+    checkedNames,
+    checkAvailability: (name): Promise<PackageAvailability> => {
+      checkedNames.push(name);
+
+      return Promise.resolve(typeof result === 'function' ? result(name) : result);
     },
   };
 }

@@ -82,6 +82,8 @@ Prompts run only for values that flags did not provide and only when `--yes` is 
 5. Whether to install dependencies.
 6. Whether to initialize Git.
 
+Before continuing past the name, the CLI checks it against the npm registry. When the name is already taken, it explains that using the name is allowed but publishing under it is not, recommends a scoped `@scope/` name, and offers to keep the name with `"private": true` or try another name. With `--yes`, the project is kept and marked private automatically.
+
 `--yes` skips the prompts and uses the defaults. A non-interactive run without `--yes` fails with an actionable message instead of guessing. A non-interactive run with `--yes` still requires a name or a directory.
 
 ### Package manager resolution
@@ -114,6 +116,7 @@ The generated README and next-step output use the resolved manager. Dependency i
 ### `package.json`
 
 - `name`, `version` (`0.1.0`), `description`, `author`, `license` (`MIT`).
+- `private` is set to `true` when the chosen name is already taken on npm and the user keeps it.
 - `"type": "module"`.
 - `main`, `module`, and `exports` point to `./dist/index.js`.
 - `files` contains `dist`.
@@ -220,6 +223,7 @@ Covered errors:
 - `create-js-pkg --help` documents every flag above.
 - `create-js-pkg demo --yes --no-install --no-git` creates the expected tree in `demo/`.
 - `create-js-pkg --name demo --dry-run` prints files and commands and writes nothing.
+- A taken name prints the scoped-name warning and, with `--yes`, writes `"private": true`.
 - Running against a non-empty directory fails before writing.
 - `--no-install --no-git` produces a plan with no commands.
 - Generated `tests/index.test.js` passes with both `node --test` and `bun test`.

@@ -9,7 +9,12 @@ import { HELP_TEXT } from '../src/args';
 import { type CliDependencies, formatRuntime, run } from '../src/cli';
 import { createNodeFileSystem } from '../src/lib/filesystem';
 import { DEFAULT_TEMPLATE_ROOT, PACKAGE_JSON_PATH } from '../src/paths';
-import { createFakeCommandRunner, createFakeFileSystem, createFakeIO } from './helpers/fakes';
+import {
+  createFakeCommandRunner,
+  createFakeFileSystem,
+  createFakeIO,
+  createFakePackageRegistry,
+} from './helpers/fakes';
 
 const VERSIONS = { bun: '1.4.5', node: '24.13.1' };
 const NOW = (): Date => new Date(2026, 11, 10);
@@ -24,6 +29,7 @@ function createDependencies(
     env: {},
     fs: createNodeFileSystem(),
     now: NOW,
+    registry: createFakePackageRegistry(),
     templateRoot: DEFAULT_TEMPLATE_ROOT,
     versions: VERSIONS,
     ...overrides,
@@ -225,6 +231,25 @@ describe('run', () => {
 
         expect(packageJson.scripts.test).toBe('node --test');
         expect(plainOutput(io.output)).toContain('node --test');
+      });
+    });
+  });
+
+  describe('when the package name is taken on npm', () => {
+    it('warns and marks the generated manifest private', async () => {
+      await withTempDirectory(async (cwd) => {
+        const io = createFakeIO();
+
+        await run(
+          ['demo', '--yes', '--no-install', '--no-git'],
+          io,
+          createDependencies(cwd, { registry: createFakePackageRegistry('taken') }),
+        );
+
+        const packageJson = JSON.parse(await readGenerated(cwd, 'demo/package.json'));
+
+        expect(packageJson.private).toBe(true);
+        expect(plainOutput(io.output)).toContain('already taken on npm');
       });
     });
   });

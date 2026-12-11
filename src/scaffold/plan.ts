@@ -38,6 +38,7 @@ export function buildScaffoldPlan(config: PackageConfig, template: LoadedTemplat
     license: config.license,
     packageManager: config.packageManager,
     packageName: config.packageName,
+    privateProperty: config.private ? '  "private": true,\n' : '',
     testCommand: config.testCommand,
     year: config.year,
   };

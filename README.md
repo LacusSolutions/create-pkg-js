@@ -32,6 +32,8 @@ yarn dlx create-js-pkg
 
 With no arguments, the CLI asks for the package name, description, author, package manager, and whether to install dependencies and initialize Git. The target directory defaults to `./<package-name>`; scoped names such as `@scope/pkg` use the package part (`pkg`).
 
+The name is checked against the npm registry. If it is already taken, the CLI explains the publishing constraint, recommends a `@scope/` name, and offers to keep the name with `"private": true` or try another one. With `--yes`, the project is marked private automatically.
+
 ### Options
 
 | Option                            | Description                                      |

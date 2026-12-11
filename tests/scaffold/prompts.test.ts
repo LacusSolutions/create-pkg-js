@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { type CliOptions } from '../../src/args';
 import { type PackageConfig } from '../../src/scaffold/config';
 import { collectPackageConfig } from '../../src/scaffold/prompts';
-import { createFakeIO } from '../helpers/fakes';
+import { createFakeIO, createFakePackageRegistry } from '../helpers/fakes';
 
 const BUN_RUNTIME = { name: 'bun', version: '1.4.5' } as const;
 const NODE_RUNTIME = { name: 'node', version: '24.13.1' } as const;
@@ -24,6 +24,7 @@ function expectedConfig(overrides: Partial<PackageConfig> = {}): PackageConfig {
     license: 'MIT',
     packageManager: 'bun',
     packageName: 'demo',
+    private: false,
     targetDirectory: resolve(CWD, 'demo'),
     template: 'vanilla-js',
     testCommand: 'bun test',
@@ -43,6 +44,7 @@ describe('collectPackageConfig', () => {
         io,
         now: NOW,
         options: createOptions({ name: 'demo', yes: true }),
+        registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
       });
 
@@ -59,6 +61,7 @@ describe('collectPackageConfig', () => {
         io,
         now: NOW,
         options: createOptions({ directory: 'packages/demo', yes: true }),
+        registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
       });
 
@@ -75,6 +78,7 @@ describe('collectPackageConfig', () => {
         io,
         now: NOW,
         options: createOptions({ name: '@scope/pkg', yes: true }),
+        registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
       });
 
@@ -94,6 +98,7 @@ describe('collectPackageConfig', () => {
           io,
           now: NOW,
           options: createOptions({ name: 'demo' }),
+          registry: createFakePackageRegistry(),
           runtime: BUN_RUNTIME,
         }),
       ).rejects.toThrow('Cannot prompt in a non-interactive terminal. Pass --yes to use defaults.');
@@ -109,6 +114,7 @@ describe('collectPackageConfig', () => {
           io,
           now: NOW,
           options: createOptions({ yes: true }),
+          registry: createFakePackageRegistry(),
           runtime: BUN_RUNTIME,
         }),
       ).rejects.toThrow('Package name is required. Pass --name or a target directory.');
@@ -130,6 +136,7 @@ describe('collectPackageConfig', () => {
         io,
         now: NOW,
         options: createOptions(),
+        registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
       });
 
@@ -168,6 +175,7 @@ describe('collectPackageConfig', () => {
           name: 'demo',
           packageManager: 'yarn',
         }),
+        registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
       });
 
@@ -196,9 +204,139 @@ describe('collectPackageConfig', () => {
           io,
           now: NOW,
           options: createOptions(),
+          registry: createFakePackageRegistry(),
           runtime: BUN_RUNTIME,
         }),
       ).rejects.toThrow('lowercase');
+    });
+  });
+
+  describe('when the package name is taken on npm', () => {
+    it('warns, explains the alternatives, and keeps the name private', async () => {
+      const io = createFakeIO({
+        confirmAnswers: [true, true],
+        isInteractive: true,
+        selectAnswers: ['private', 'bun'],
+        textAnswers: ['A demo package.', 'Ada Lovelace'],
+      });
+      const registry = createFakePackageRegistry('taken');
+
+      const config = await collectPackageConfig({
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ name: 'react' }),
+        registry,
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(registry.checkedNames).toEqual(['react']);
+      expect(io.output.join('\n')).toContain('already taken on npm');
+      expect(io.output.join('\n')).toContain('not forbidden');
+      expect(io.output.join('\n')).toContain('@your-scope/react');
+      expect(io.promptMessages).toEqual([
+        'How do you want to proceed?',
+        'Package description',
+        'Author (optional)',
+        'Package manager',
+        'Install dependencies?',
+        'Initialize a Git repository?',
+      ]);
+      expect(config).toEqual(
+        expectedConfig({
+          author: 'Ada Lovelace',
+          description: 'A demo package.',
+          packageName: 'react',
+          private: true,
+          targetDirectory: resolve(CWD, 'react'),
+        }),
+      );
+    });
+
+    it('prompts for another name when the user declines the taken one', async () => {
+      const io = createFakeIO({
+        confirmAnswers: [true, true],
+        isInteractive: true,
+        selectAnswers: ['rename', 'bun'],
+        textAnswers: ['fresh-name', 'A demo package.', 'Ada Lovelace'],
+      });
+      const registry = createFakePackageRegistry((name) =>
+        name === 'react' ? 'taken' : 'available',
+      );
+
+      const config = await collectPackageConfig({
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ name: 'react' }),
+        registry,
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(registry.checkedNames).toEqual(['react', 'fresh-name']);
+      expect(io.promptMessages).toEqual([
+        'How do you want to proceed?',
+        'Package name',
+        'Package description',
+        'Author (optional)',
+        'Package manager',
+        'Install dependencies?',
+        'Initialize a Git repository?',
+      ]);
+      expect(config).toEqual(
+        expectedConfig({
+          author: 'Ada Lovelace',
+          description: 'A demo package.',
+          packageName: 'fresh-name',
+          targetDirectory: resolve(CWD, 'fresh-name'),
+        }),
+      );
+    });
+
+    it('marks the project private without prompting when --yes is used', async () => {
+      const io = createFakeIO();
+      const registry = createFakePackageRegistry('taken');
+
+      const config = await collectPackageConfig({
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ name: 'react', yes: true }),
+        registry,
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(io.promptMessages).toEqual([]);
+      expect(io.output.join('\n')).toContain('already taken on npm');
+      expect(io.output.join('\n')).toContain('marking the project as private');
+      expect(config).toEqual(
+        expectedConfig({
+          packageName: 'react',
+          private: true,
+          targetDirectory: resolve(CWD, 'react'),
+        }),
+      );
+    });
+
+    it('continues publicly when availability cannot be checked', async () => {
+      const io = createFakeIO();
+      const registry = createFakePackageRegistry('unknown');
+
+      const config = await collectPackageConfig({
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ name: 'demo', yes: true }),
+        registry,
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(io.output.join('\n')).not.toContain('already taken on npm');
+      expect(config.private).toBe(false);
     });
   });
 
@@ -212,6 +350,7 @@ describe('collectPackageConfig', () => {
         io,
         now: NOW,
         options: createOptions({ name: 'demo', yes: true }),
+        registry: createFakePackageRegistry(),
         runtime: NODE_RUNTIME,
       });
 
@@ -228,6 +367,7 @@ describe('collectPackageConfig', () => {
         io,
         now: NOW,
         options: createOptions({ name: 'demo', yes: true }),
+        registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
       });
 
@@ -246,6 +386,7 @@ describe('collectPackageConfig', () => {
           io,
           now: NOW,
           options: createOptions({ name: 'Bad Name', yes: true }),
+          registry: createFakePackageRegistry(),
           runtime: BUN_RUNTIME,
         }),
       ).rejects.toThrow('lowercase');
