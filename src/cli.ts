@@ -1,4 +1,5 @@
 import { confirm, isCancel, select, text } from '@clack/prompts';
+import { consola } from 'consola';
 import pc from 'picocolors';
 
 import { type CommandRunner, createCommandRunner } from './adapters/commands';
@@ -74,7 +75,7 @@ export function createDefaultIO(): CliIO {
   return {
     isInteractive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     print: (message: string): void => {
-      console.info(message);
+      consola.log(message);
     },
     promptConfirm: async (options: PromptConfirmOptions) =>
       unwrapPrompt(await confirm({ initialValue: options.default, message: options.message })),

@@ -1,6 +1,6 @@
+import { consola } from 'consola';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import pc from 'picocolors';
 
 import { run } from './cli';
 import { shouldRelaunchWithBun } from './environment';
@@ -26,7 +26,7 @@ if (relaunchExitCode === null) {
   run().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
 
-    console.error(pc.red(`create-js-pkg: ${message}`));
+    consola.error(`create-js-pkg: ${message}`);
     process.exitCode = 1;
   });
 } else {
