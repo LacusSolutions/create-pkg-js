@@ -55,4 +55,30 @@ describe('createCommandRunner', () => {
       });
     });
   });
+
+  describe('when capturing the output', () => {
+    it('returns what the command writes to stdout', async () => {
+      await withTempDirectory(async (cwd) => {
+        const commandRunner = createCommandRunner();
+
+        const output = await commandRunner.capture(
+          process.execPath,
+          ['-e', "process.stdout.write('captured')"],
+          { cwd },
+        );
+
+        expect(output).toBe('captured');
+      });
+    });
+
+    it('rejects when the command exits with an error code', async () => {
+      await withTempDirectory(async (cwd) => {
+        const commandRunner = createCommandRunner();
+
+        await expect(
+          commandRunner.capture(process.execPath, ['-e', 'process.exit(4)'], { cwd }),
+        ).rejects.toThrow('Command failed with exit code 4');
+      });
+    });
+  });
 });
