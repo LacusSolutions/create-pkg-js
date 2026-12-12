@@ -29,45 +29,46 @@ process start
 
 ## Modules
 
-| Module                                 | Responsibility                                                                 |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `src/bin.ts`                           | Process entry, Bun relaunch, top-level error handling                          |
-| `src/cli.ts`                           | Interaction flow, default terminal I/O, summary and next steps                 |
-| `src/args.ts`                          | Pure argument parsing, `CliOptions`, `HELP_TEXT`                               |
-| `src/banner.ts`                        | Pure banner rendering with the application name, version, and width-aware art  |
-| `src/environment.ts`                   | Runtime detection, user-agent parsing, package-manager detection, invoker text |
-| `src/io.ts`                            | `CliIO` contract for printing and prompting                                    |
-| `src/package-manager.ts`               | Supported managers, detection normalization, defaults, test command            |
-| `src/paths.ts`                         | `DEFAULT_TEMPLATE_ROOT` and `PACKAGE_JSON_PATH` resolved from source or bundle |
-| `src/lib/argument-parser.ts`           | `ArgumentParser` contract and cac-backed implementation                        |
-| `src/lib/ascii-art.ts`                 | `AsciiArtRenderer` contract and figlet-backed implementation                   |
-| `src/lib/colors.ts`                    | `Colors` contract and picocolors-backed implementation                         |
-| `src/lib/commands.ts`                  | `CommandRunner` contract and execa-backed implementation                       |
-| `src/lib/filesystem.ts`                | `FileSystem` contract and `node:fs/promises` implementation                    |
-| `src/lib/glob.ts`                      | `Globber` contract and tinyglobby-backed implementation                        |
-| `src/lib/logger.ts`                    | `Logger` contract and consola-backed implementation                            |
-| `src/lib/npm-registry.ts`              | `PackageRegistry` contract and npm registry implementation                     |
-| `src/lib/package-manager-detection.ts` | `PackageManagerDetector` contract and detector-backed implementation           |
-| `src/lib/prompts.ts`                   | `Prompter` contract, prompt option types, and clack-backed implementation      |
-| `src/lib/spinner.ts`                   | `Spinner` and `SpinnerFactory` contracts and ora-backed implementation         |
-| `src/lib/tasks.ts`                     | `TaskRunner` contract and listr2-backed implementation                         |
-| `src/lib/terminal.ts`                  | `Terminal` contract and `process.stdout` implementation                        |
-| `src/version.ts`                       | Reading the shipped `package.json` version through `FileSystem`                |
-| `src/scaffold/config.ts`               | `PackageConfig`, name validation, directory/name derivation, defaults          |
-| `src/scaffold/prompts.ts`              | Resolving config from flags, prompts, and `--yes` defaults                     |
-| `src/scaffold/template.ts`             | Loading and validating a template manifest and its files                       |
-| `src/scaffold/render.ts`               | `{{key}}` and `{{json:key}}` placeholder rendering                             |
-| `src/scaffold/paths.ts`                | Rejecting unsafe relative paths inside templates                               |
-| `src/scaffold/plan.ts`                 | Building the pure scaffold plan and formatting dry-run output                  |
-| `src/scaffold/apply.ts`                | Target conflict checks, writing files, running post-scaffold commands          |
-| `src/index.ts`                         | Public barrel; named exports only                                              |
+| Module                                 | Responsibility                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------- |
+| `src/bin.ts`                           | Process entry, Bun relaunch, top-level error handling                              |
+| `src/cli.ts`                           | Interaction flow, default terminal I/O, summary and next steps                     |
+| `src/args.ts`                          | Pure argument parsing, `CliOptions`, `HELP_TEXT`                                   |
+| `src/banner.ts`                        | Pure banner rendering with the application name, version, and width-aware art      |
+| `src/environment.ts`                   | Runtime detection, user-agent parsing, package-manager detection, invoker text     |
+| `src/io.ts`                            | `CliIO` contract for printing and prompting                                        |
+| `src/package-manager.ts`               | Supported managers, detection normalization, defaults, test command                |
+| `src/paths.ts`                         | `DEFAULT_TEMPLATE_ROOT` and `PACKAGE_JSON_PATH` resolved from source or bundle     |
+| `src/lib/argument-parser.ts`           | `ArgumentParser` contract and cac-backed implementation                            |
+| `src/lib/ascii-art.ts`                 | `AsciiArtRenderer` contract and figlet-backed implementation                       |
+| `src/lib/colors.ts`                    | `Colors` contract and picocolors-backed implementation                             |
+| `src/lib/commands.ts`                  | `CommandRunner` contract and execa-backed implementation, including output capture |
+| `src/lib/filesystem.ts`                | `FileSystem` contract and `node:fs/promises` implementation                        |
+| `src/lib/glob.ts`                      | `Globber` contract and tinyglobby-backed implementation                            |
+| `src/lib/logger.ts`                    | `Logger` contract and consola-backed implementation                                |
+| `src/lib/npm-registry.ts`              | `PackageRegistry` contract and npm registry implementation                         |
+| `src/lib/package-manager-detection.ts` | `PackageManagerDetector` contract and detector-backed implementation               |
+| `src/lib/prompts.ts`                   | `Prompter` contract, prompt option types, and clack-backed implementation          |
+| `src/lib/spinner.ts`                   | `Spinner` and `SpinnerFactory` contracts and ora-backed implementation             |
+| `src/lib/tasks.ts`                     | `TaskRunner` contract and listr2-backed implementation                             |
+| `src/lib/terminal.ts`                  | `Terminal` contract and `process.stdout` implementation                            |
+| `src/version.ts`                       | Reading the shipped `package.json` version through `FileSystem`                    |
+| `src/scaffold/config.ts`               | `PackageConfig`, name/keyword/author validation, formatting, and defaults          |
+| `src/scaffold/git-identity.ts`         | Reading the global Git name and email through `CommandRunner`                      |
+| `src/scaffold/prompts.ts`              | Resolving config from flags, colorized prompts, and `--yes` defaults               |
+| `src/scaffold/template.ts`             | Loading and validating a template manifest and its files                           |
+| `src/scaffold/render.ts`               | `{{key}}` and `{{json:key}}` placeholder rendering                                 |
+| `src/scaffold/paths.ts`                | Rejecting unsafe relative paths inside templates                                   |
+| `src/scaffold/plan.ts`                 | Building the pure scaffold plan and formatting dry-run output                      |
+| `src/scaffold/apply.ts`                | Target conflict checks, writing files, running post-scaffold commands              |
+| `src/index.ts`                         | Public barrel; named exports only                                                  |
 
 ## Dependency rules
 
 - `bin` depends on `cli` and `environment`.
 - `cli` depends on `args`, `banner`, `environment`, `io`, `paths`, `package-manager`, `src/lib`, and `scaffold/*`.
 - `scaffold/config`, `scaffold/render`, `scaffold/paths`, and `scaffold/plan` are pure: no filesystem, process, or terminal access.
-- `scaffold/prompts` and `scaffold/apply` depend on injected contracts (`CliIO`, `FileSystem`, `CommandRunner`), never on globals.
+- `scaffold/prompts` and `scaffold/git-identity` depend on injected contracts (`CliIO`, `Colors`, `CommandRunner`); `scaffold/apply` depends on `FileSystem` and `CommandRunner`. None touch globals.
 - Application modules outside `src/lib/` never import a runtime dependency directly; they import the interface and factory from `src/lib`.
 - `index` re-exports the public surface; it is not imported by runtime modules.
 - No cycles.
@@ -76,7 +77,7 @@ process start
 
 Scaffolding is split so that every decision is testable without I/O:
 
-1. `collectPackageConfig` resolves the final `PackageConfig`: name, directory, description, author, license, year, package manager, install and git flags, and the runtime-specific test command.
+1. `collectPackageConfig` resolves the final `PackageConfig`: name, directory, description, keywords, author, license, year, package manager, install and git flags, and the runtime-specific test command. The author default comes from `readGitIdentity`.
 2. `loadTemplate` reads `template.json`, validates every source and target path, and loads the referenced files.
 3. `buildScaffoldPlan` renders the contents, produces every `PlannedFile`, and appends `git init` and `<pm> install` when requested.
 4. `assertTargetAvailable` rejects file targets and non-empty directories.
@@ -116,7 +117,7 @@ The CLI keeps process and filesystem access at the edges:
 - `run(argv, io, dependencies)` accepts terminal I/O plus `Colors`, `FileSystem`, `CommandRunner`, `cwd`, `env`, `process.versions`, the clock, and the template root.
 - `detectRuntime(versions)` accepts `process.versions` as a parameter.
 - `detectPackageManager({ cwd, env })` accepts the working directory and environment.
-- `parseArgs`, `renderBanner`, and everything under `scaffold/` except `apply` and `prompts` are pure.
+- `parseArgs`, `renderBanner`, and everything under `scaffold/` except `apply`, `prompts`, and `git-identity` are pure.
 
 Tests use these boundaries to avoid the real terminal, network, user home directory, and process spawning.
 

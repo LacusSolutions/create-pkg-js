@@ -1,7 +1,23 @@
 import { type CliIO, type PromptSelectOptions } from '../../src/io';
+import { type Colors } from '../../src/lib/colors';
 import { type CommandRunner } from '../../src/lib/commands';
 import { type FileSystem } from '../../src/lib/filesystem';
 import { type PackageAvailability, type PackageRegistry } from '../../src/lib/npm-registry';
+
+/**
+ * Builds a color palette whose emphasis is visible in plain strings.
+ *
+ * @returns Identity colors, with cyan wrapping its text in asterisks.
+ */
+export function createFakeColors(): Colors {
+  return {
+    blue: (text): string => text,
+    bold: (text): string => text,
+    cyan: (text): string => `*${text}*`,
+    dim: (text): string => text,
+    green: (text): string => text,
+  };
+}
 
 export interface FakeIO extends CliIO {
   output: string[];
@@ -188,18 +204,35 @@ export interface FakeCommandCall {
 
 export interface FakeCommandRunner extends CommandRunner {
   calls: FakeCommandCall[];
+  captures: FakeCommandCall[];
+}
+
+export interface FakeCommandRunnerOptions {
+  captureResults?: Array<Error | string>;
 }
 
 /**
  * Builds a command runner that records calls instead of spawning.
  *
+ * @param options Queued results for captured commands; errors reject.
  * @returns The fake command runner.
  */
-export function createFakeCommandRunner(): FakeCommandRunner {
+export function createFakeCommandRunner({
+  captureResults = [],
+}: FakeCommandRunnerOptions = {}): FakeCommandRunner {
   const calls: FakeCommandCall[] = [];
+  const captures: FakeCommandCall[] = [];
 
   return {
     calls,
+    captures,
+    capture: (command, args, options): Promise<string> => {
+      captures.push({ args: [...args], command, cwd: options?.cwd ?? '' });
+
+      const result = captureResults.shift() ?? '';
+
+      return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
+    },
     run: (command, args, options): Promise<void> => {
       calls.push({ args: [...args], command, cwd: options?.cwd ?? '' });
 

@@ -30,7 +30,7 @@ pnpm dlx create-js-pkg
 yarn dlx create-js-pkg
 ```
 
-With no arguments, the CLI scaffolds into the current directory and asks for the package name, description, author, package manager, and whether to install dependencies and initialize Git. The name prompt suggests the directory's deepest segment, normalized to an npm-safe name: `foo/Bar Baz` suggests `bar-baz`.
+With no arguments, the CLI scaffolds into the current directory and asks for the package name, description, keywords, author, package manager, and whether to install dependencies and initialize Git. The name prompt suggests the directory's deepest segment, normalized to an npm-safe name: `foo/Bar Baz` suggests `bar-baz`. The author prompt defaults to your global Git identity as `Name <email>`.
 
 The name is checked against the npm registry. If it is already taken, the CLI explains the publishing constraint, recommends a `@scope/` name, and offers to keep the name with `"private": true` or try another one. With `--yes`, the project is marked private automatically.
 
@@ -40,6 +40,7 @@ The name is checked against the npm registry. If it is already taken, the CLI ex
 | --------------------------------- | ------------------------------------------------ |
 | `-n, --name <name>`               | Package name                                     |
 | `-d, --description <text>`        | Package description                              |
+| `-k, --keywords <list>`           | Comma-separated package keywords                 |
 | `-a, --author <name>`             | Package author                                   |
 | `-p, --package-manager <manager>` | `bun`, `npm`, `pnpm`, or `yarn`                  |
 | `-y, --yes`                       | Accept defaults and skip prompts                 |
@@ -53,6 +54,7 @@ The first positional argument is the target directory; when omitted, it defaults
 ```bash
 npx create-js-pkg my-package
 npx create-js-pkg my-package --description "My package" --author "Ada Lovelace"
+npx create-js-pkg my-package --keywords "cli, scaffold"
 bunx create-js-pkg my-package --yes
 npx create-js-pkg --name @scope/pkg --dry-run
 ```
@@ -68,7 +70,8 @@ npx create-js-pkg my-package --yes --no-install --no-git
 | Value           | Default                                                          |
 | --------------- | ---------------------------------------------------------------- |
 | Description     | `A JavaScript package.`                                          |
-| Author          | Empty                                                            |
+| Keywords        | Empty                                                            |
+| Author          | The global Git identity as `Name <email>`, else empty            |
 | Package manager | The manager that invoked the CLI, else Bun → `bun`, Node → `npm` |
 | Install         | Yes                                                              |
 | Git             | Yes                                                              |

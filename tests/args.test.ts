@@ -87,6 +87,24 @@ describe('parseArgs', () => {
       });
     });
 
+    it('captures the keywords', () => {
+      expect(parseArgs(['--keywords', 'cli, scaffold'])).toEqual({
+        dryRun: false,
+        help: false,
+        keywords: 'cli, scaffold',
+        yes: false,
+      });
+    });
+
+    it('captures the short keywords option', () => {
+      expect(parseArgs(['-k=cli,scaffold'])).toEqual({
+        dryRun: false,
+        help: false,
+        keywords: 'cli,scaffold',
+        yes: false,
+      });
+    });
+
     it('captures a scoped package name and a directory together', () => {
       expect(parseArgs(['packages/demo', '--name', '@scope/demo'])).toEqual({
         directory: 'packages/demo',
@@ -115,12 +133,17 @@ describe('parseArgs', () => {
   });
 
   describe('when a value option has no value', () => {
-    it.each([['--name'], ['-n'], ['--description'], ['--author'], ['--package-manager']] as const)(
-      'rejects %s without a value',
-      (option) => {
-        expect(() => parseArgs([option])).toThrow(`Missing value for ${option}`);
-      },
-    );
+    it.each([
+      ['--name'],
+      ['-n'],
+      ['--description'],
+      ['--keywords'],
+      ['-k'],
+      ['--author'],
+      ['--package-manager'],
+    ] as const)('rejects %s without a value', (option) => {
+      expect(() => parseArgs([option])).toThrow(`Missing value for ${option}`);
+    });
 
     it('rejects another option as the value', () => {
       expect(() => parseArgs(['--name', '--help'])).toThrow('Missing value for --name');

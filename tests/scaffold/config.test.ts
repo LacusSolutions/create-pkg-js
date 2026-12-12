@@ -2,9 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { resolve } from 'node:path';
 
 import {
+  formatAuthor,
   nameFromDirectory,
+  parseKeywords,
   resolveTargetDirectory,
   suggestedPackageName,
+  validateAuthor,
   validatePackageName,
 } from '../../src/scaffold/config';
 
@@ -90,5 +93,59 @@ describe('resolveTargetDirectory', () => {
 
   it('keeps an absolute directory', () => {
     expect(resolveTargetDirectory('/work', '/tmp/my-package')).toBe(resolve('/tmp/my-package'));
+  });
+});
+
+describe('formatAuthor', () => {
+  it('combines the name and email', () => {
+    expect(formatAuthor('Ada Lovelace', 'ada@example.com')).toBe('Ada Lovelace <ada@example.com>');
+  });
+
+  it('keeps a name without an email', () => {
+    expect(formatAuthor('Ada Lovelace', '')).toBe('Ada Lovelace');
+  });
+
+  it('keeps an email without a name', () => {
+    expect(formatAuthor('', 'ada@example.com')).toBe('<ada@example.com>');
+  });
+
+  it('drops an invalid email', () => {
+    expect(formatAuthor('Ada Lovelace', 'not-an-email')).toBe('Ada Lovelace');
+  });
+
+  it('returns an empty string when nothing is configured', () => {
+    expect(formatAuthor('', '')).toBe('');
+  });
+});
+
+describe('parseKeywords', () => {
+  it('splits, trims, and deduplicates keywords', () => {
+    expect(parseKeywords(' cli, scaffold , cli, , tool ')).toEqual(['cli', 'scaffold', 'tool']);
+  });
+
+  it('returns an empty array for an empty value', () => {
+    expect(parseKeywords('')).toEqual([]);
+  });
+});
+
+describe('validateAuthor', () => {
+  it('accepts an empty value', () => {
+    expect(validateAuthor('')).toBeNull();
+  });
+
+  it('accepts a plain name', () => {
+    expect(validateAuthor('Ada Lovelace')).toBeNull();
+  });
+
+  it('accepts a name and a valid email', () => {
+    expect(validateAuthor('Ada Lovelace <ada@example.com>')).toBeNull();
+  });
+
+  it('rejects an email without a dotted domain', () => {
+    expect(validateAuthor('Ada Lovelace <ada@localhost>')).toBe('Enter a valid email address.');
+  });
+
+  it('rejects an unbalanced email form', () => {
+    expect(validateAuthor('Ada Lovelace <ada@example.com')).toBe('Use the format "Name <email>".');
   });
 });

@@ -11,13 +11,13 @@
 - `src/version.ts` reads the version from the shipped `package.json` through the injected filesystem.
 - `src/environment.ts` is pure detection with injectable inputs (`versions`, `env`, `cwd`).
 - `src/package-manager.ts` normalizes detected agents, resolves the manager, and returns the test command.
-- `src/io.ts` defines `CliIO`. `src/lib/` holds every external resource boundary: `filesystem` (`FileSystem`), `commands` (`CommandRunner`), `terminal` (`Terminal`), `npm-registry` (`PackageRegistry`), and the wrappers for logging, prompts, argument parsing, colors, ASCII art, spinners, tasks, globbing, and package-manager detection.
-- `src/scaffold/` is the feature: `config` (validation/defaults), `prompts` (flags/prompts/`--yes`), `template` (manifest loading), `render` (`{{key}}` placeholders), `paths` (path safety), `plan` (pure file+command plan), `apply` (conflict check and effects).
+- `src/io.ts` defines `CliIO`. `src/lib/` holds every external resource boundary: `filesystem` (`FileSystem`), `commands` (`CommandRunner`, including captured output), `terminal` (`Terminal`), `npm-registry` (`PackageRegistry`), and the wrappers for logging, prompts, argument parsing, colors, ASCII art, spinners, tasks, globbing, and package-manager detection.
+- `src/scaffold/` is the feature: `config` (validation/defaults/formatting), `git-identity` (global Git name/email through `CommandRunner`), `prompts` (flags/colorized prompts/`--yes`), `template` (manifest loading), `render` (`{{key}}` placeholders), `paths` (path safety), `plan` (pure file+command plan), `apply` (conflict check and effects).
 - `src/index.ts` is the public barrel. Only the symbols it exports are API.
 
 ## Dependency direction
 
-`bin → cli → {args, banner, environment, package-manager, io, lib, scaffold/*}`. `scaffold/{config,render,paths,plan}` stay pure. `index → public modules` re-exports only. Application modules import resource interfaces from `src/lib`, never the package directly. Modules must not import `bin` or `index`, and there must be no cycles.
+`bin → cli → {args, banner, environment, package-manager, io, lib, scaffold/*}`. `scaffold/{config,render,paths,plan}` stay pure; `scaffold/{prompts,git-identity,apply}` use injected contracts. `index → public modules` re-exports only. Application modules import resource interfaces from `src/lib`, never the package directly. Modules must not import `bin` or `index`, and there must be no cycles.
 
 ## Scaffolding model
 

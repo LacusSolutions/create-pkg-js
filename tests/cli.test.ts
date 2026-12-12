@@ -11,6 +11,7 @@ import { createNodeFileSystem } from '../src/lib/filesystem';
 import { DEFAULT_TEMPLATE_ROOT, PACKAGE_JSON_PATH } from '../src/paths';
 import { suggestedPackageName } from '../src/scaffold/config';
 import {
+  createFakeColors,
   createFakeCommandRunner,
   createFakeFileSystem,
   createFakeIO,
@@ -25,6 +26,7 @@ function createDependencies(
   overrides: Partial<CliDependencies> = {},
 ): CliDependencies {
   return {
+    colors: createFakeColors(),
     commands: createFakeCommandRunner(),
     cwd,
     env: {},
@@ -133,6 +135,7 @@ describe('run', () => {
 
         expect(packageJson.name).toBe('demo');
         expect(packageJson.author).toBe('');
+        expect(packageJson.keywords).toBeUndefined();
         expect(packageJson.license).toBe('MIT');
         expect(packageJson.scripts).toEqual({
           build: 'rollup --config',
@@ -151,6 +154,32 @@ describe('run', () => {
         expect(output).toContain('bun test');
         expect(commands.calls).toEqual([]);
         expect(io.promptMessages).toEqual([]);
+      });
+    });
+  });
+
+  describe('when the Git identity and keywords are available', () => {
+    it('uses them as package metadata', async () => {
+      await withTempDirectory(async (cwd) => {
+        const io = createFakeIO();
+        const commands = createFakeCommandRunner({
+          captureResults: ['Ada Lovelace', 'ada@example.com'],
+        });
+
+        await run(
+          ['demo', '--yes', '--no-install', '--no-git', '--keywords', 'cli, scaffold'],
+          io,
+          createDependencies(cwd, { commands }),
+        );
+
+        const packageJson = JSON.parse(await readGenerated(cwd, 'demo/package.json'));
+
+        expect(packageJson.author).toBe('Ada Lovelace <ada@example.com>');
+        expect(packageJson.keywords).toEqual(['cli', 'scaffold']);
+        expect(commands.captures).toEqual([
+          { args: ['config', '--global', '--get', 'user.name'], command: 'git', cwd: '' },
+          { args: ['config', '--global', '--get', 'user.email'], command: 'git', cwd: '' },
+        ]);
       });
     });
   });
@@ -262,7 +291,7 @@ describe('run', () => {
           confirmAnswers: [false, true],
           isInteractive: true,
           selectAnswers: ['pnpm'],
-          textAnswers: ['demo', 'A demo package.', 'Ada Lovelace'],
+          textAnswers: ['demo', 'A demo package.', 'cli, scaffold', 'Ada Lovelace'],
         });
         const commands = createFakeCommandRunner();
 
@@ -271,14 +300,16 @@ describe('run', () => {
         const packageJson = JSON.parse(await readGenerated(cwd, 'demo/package.json'));
 
         expect(io.promptMessages).toEqual([
-          'Package name',
-          'Package description',
-          'Author (optional)',
-          'Package manager',
-          'Install dependencies?',
-          'Initialize a Git repository?',
+          "What's the *package name*?",
+          'Provide a *description* for the package.',
+          '(optional) Define *keywords* for the package, separated by commas.',
+          '(optional) Who is the *author* of the package?',
+          'Which *package manager* should the project use?',
+          'Install *dependencies* now?',
+          'Initialize a *Git repository*?',
         ]);
         expect(packageJson.description).toBe('A demo package.');
+        expect(packageJson.keywords).toEqual(['cli', 'scaffold']);
         expect(packageJson.author).toBe('Ada Lovelace');
         expect(commands.calls).toEqual([
           {

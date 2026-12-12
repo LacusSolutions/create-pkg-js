@@ -4,10 +4,11 @@ import { resolve } from 'node:path';
 import { type CliOptions } from '../../src/args';
 import { type PackageConfig } from '../../src/scaffold/config';
 import { collectPackageConfig } from '../../src/scaffold/prompts';
-import { createFakeIO, createFakePackageRegistry } from '../helpers/fakes';
+import { createFakeColors, createFakeIO, createFakePackageRegistry } from '../helpers/fakes';
 
 const BUN_RUNTIME = { name: 'bun', version: '1.4.5' } as const;
 const NODE_RUNTIME = { name: 'node', version: '24.13.1' } as const;
+const COLORS = createFakeColors();
 const CWD = resolve('/work');
 const NOW = (): Date => new Date(2026, 11, 10);
 
@@ -21,6 +22,7 @@ function expectedConfig(overrides: Partial<PackageConfig> = {}): PackageConfig {
     description: 'A JavaScript package.',
     git: true,
     install: true,
+    keywords: [],
     license: 'MIT',
     packageManager: 'bun',
     packageName: 'demo',
@@ -39,6 +41,8 @@ describe('collectPackageConfig', () => {
       const io = createFakeIO();
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: 'npm',
         io,
@@ -56,6 +60,8 @@ describe('collectPackageConfig', () => {
       const io = createFakeIO({ isInteractive: true });
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -65,7 +71,7 @@ describe('collectPackageConfig', () => {
         runtime: BUN_RUNTIME,
       });
 
-      expect(io.promptMessages[0]).toBe('Package name');
+      expect(io.promptMessages[0]).toBe("What's the *package name*?");
       expect(config.packageName).toBe('bar-baz');
       expect(config.targetDirectory).toBe(resolve(CWD, 'foo/Bar Baz'));
     });
@@ -74,6 +80,8 @@ describe('collectPackageConfig', () => {
       const io = createFakeIO();
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -94,6 +102,8 @@ describe('collectPackageConfig', () => {
 
       await expect(
         collectPackageConfig({
+          colors: COLORS,
+          defaultAuthor: '',
           cwd: CWD,
           detectedAgent: null,
           io,
@@ -109,6 +119,8 @@ describe('collectPackageConfig', () => {
       const io = createFakeIO();
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -128,6 +140,8 @@ describe('collectPackageConfig', () => {
 
       await expect(
         collectPackageConfig({
+          colors: COLORS,
+          defaultAuthor: '',
           cwd: resolve('/work', '___'),
           detectedAgent: null,
           io,
@@ -146,10 +160,12 @@ describe('collectPackageConfig', () => {
         confirmAnswers: [false, true],
         isInteractive: true,
         selectAnswers: ['pnpm'],
-        textAnswers: ['demo', 'A demo package.', 'Ada Lovelace'],
+        textAnswers: ['demo', 'A demo package.', 'cli, scaffold', 'Ada Lovelace'],
       });
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -160,12 +176,13 @@ describe('collectPackageConfig', () => {
       });
 
       expect(io.promptMessages).toEqual([
-        'Package name',
-        'Package description',
-        'Author (optional)',
-        'Package manager',
-        'Install dependencies?',
-        'Initialize a Git repository?',
+        "What's the *package name*?",
+        'Provide a *description* for the package.',
+        '(optional) Define *keywords* for the package, separated by commas.',
+        '(optional) Who is the *author* of the package?',
+        'Which *package manager* should the project use?',
+        'Install *dependencies* now?',
+        'Initialize a *Git repository*?',
       ]);
       expect(config).toEqual(
         expectedConfig({
@@ -173,6 +190,7 @@ describe('collectPackageConfig', () => {
           description: 'A demo package.',
           git: true,
           install: false,
+          keywords: ['cli', 'scaffold'],
           packageManager: 'pnpm',
         }),
       );
@@ -182,6 +200,8 @@ describe('collectPackageConfig', () => {
       const io = createFakeIO({ isInteractive: true });
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -191,6 +211,7 @@ describe('collectPackageConfig', () => {
           description: 'A demo package.',
           git: false,
           install: false,
+          keywords: 'cli, scaffold',
           name: 'demo',
           packageManager: 'yarn',
         }),
@@ -205,6 +226,7 @@ describe('collectPackageConfig', () => {
           description: 'A demo package.',
           git: false,
           install: false,
+          keywords: ['cli', 'scaffold'],
           packageManager: 'yarn',
         }),
       );
@@ -218,6 +240,8 @@ describe('collectPackageConfig', () => {
 
       await expect(
         collectPackageConfig({
+          colors: COLORS,
+          defaultAuthor: '',
           cwd: CWD,
           detectedAgent: null,
           io,
@@ -236,11 +260,13 @@ describe('collectPackageConfig', () => {
         confirmAnswers: [true, true],
         isInteractive: true,
         selectAnswers: ['private', 'bun'],
-        textAnswers: ['A demo package.', 'Ada Lovelace'],
+        textAnswers: ['A demo package.', 'cli', 'Ada Lovelace'],
       });
       const registry = createFakePackageRegistry('taken');
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -257,16 +283,18 @@ describe('collectPackageConfig', () => {
       expect(io.output.join('\n')).toContain('@your-scope/react');
       expect(io.promptMessages).toEqual([
         'How do you want to proceed?',
-        'Package description',
-        'Author (optional)',
-        'Package manager',
-        'Install dependencies?',
-        'Initialize a Git repository?',
+        'Provide a *description* for the package.',
+        '(optional) Define *keywords* for the package, separated by commas.',
+        '(optional) Who is the *author* of the package?',
+        'Which *package manager* should the project use?',
+        'Install *dependencies* now?',
+        'Initialize a *Git repository*?',
       ]);
       expect(config).toEqual(
         expectedConfig({
           author: 'Ada Lovelace',
           description: 'A demo package.',
+          keywords: ['cli'],
           packageName: 'react',
           private: true,
         }),
@@ -278,13 +306,15 @@ describe('collectPackageConfig', () => {
         confirmAnswers: [true, true],
         isInteractive: true,
         selectAnswers: ['rename', 'bun'],
-        textAnswers: ['fresh-name', 'A demo package.', 'Ada Lovelace'],
+        textAnswers: ['fresh-name', 'A demo package.', 'cli', 'Ada Lovelace'],
       });
       const registry = createFakePackageRegistry((name) =>
         name === 'react' ? 'taken' : 'available',
       );
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -297,17 +327,19 @@ describe('collectPackageConfig', () => {
       expect(registry.checkedNames).toEqual(['react', 'fresh-name']);
       expect(io.promptMessages).toEqual([
         'How do you want to proceed?',
-        'Package name',
-        'Package description',
-        'Author (optional)',
-        'Package manager',
-        'Install dependencies?',
-        'Initialize a Git repository?',
+        "What's the *package name*?",
+        'Provide a *description* for the package.',
+        '(optional) Define *keywords* for the package, separated by commas.',
+        '(optional) Who is the *author* of the package?',
+        'Which *package manager* should the project use?',
+        'Install *dependencies* now?',
+        'Initialize a *Git repository*?',
       ]);
       expect(config).toEqual(
         expectedConfig({
           author: 'Ada Lovelace',
           description: 'A demo package.',
+          keywords: ['cli'],
           packageName: 'fresh-name',
         }),
       );
@@ -318,6 +350,8 @@ describe('collectPackageConfig', () => {
       const registry = createFakePackageRegistry('taken');
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -343,6 +377,8 @@ describe('collectPackageConfig', () => {
       const registry = createFakePackageRegistry('unknown');
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -362,6 +398,8 @@ describe('collectPackageConfig', () => {
       const io = createFakeIO();
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: null,
         io,
@@ -379,6 +417,8 @@ describe('collectPackageConfig', () => {
       const io = createFakeIO();
 
       const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
         cwd: CWD,
         detectedAgent: 'deno',
         io,
@@ -398,6 +438,8 @@ describe('collectPackageConfig', () => {
 
       await expect(
         collectPackageConfig({
+          colors: COLORS,
+          defaultAuthor: '',
           cwd: CWD,
           detectedAgent: null,
           io,
@@ -407,6 +449,89 @@ describe('collectPackageConfig', () => {
           runtime: BUN_RUNTIME,
         }),
       ).rejects.toThrow('lowercase');
+    });
+  });
+
+  describe('when a Git identity is available', () => {
+    it('offers it as the default author', async () => {
+      const io = createFakeIO({
+        isInteractive: true,
+        textAnswers: ['demo', 'A demo package.', 'cli'],
+      });
+
+      const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: 'Ada Lovelace <ada@example.com>',
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions(),
+        registry: createFakePackageRegistry(),
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(io.promptMessages).toContain('(optional) Who is the *author* of the package?');
+      expect(config.author).toBe('Ada Lovelace <ada@example.com>');
+    });
+
+    it('uses it as the author with --yes', async () => {
+      const io = createFakeIO();
+
+      const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: 'Ada Lovelace <ada@example.com>',
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ name: 'demo', yes: true }),
+        registry: createFakePackageRegistry(),
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(config.author).toBe('Ada Lovelace <ada@example.com>');
+      expect(io.promptMessages).toEqual([]);
+    });
+  });
+
+  describe('when keywords are provided by flag', () => {
+    it('trims and deduplicates them', async () => {
+      const io = createFakeIO();
+
+      const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ keywords: ' cli, scaffold , cli ', name: 'demo', yes: true }),
+        registry: createFakePackageRegistry(),
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(config.keywords).toEqual(['cli', 'scaffold']);
+    });
+  });
+
+  describe('when keywords are not provided', () => {
+    it('uses an empty list with --yes', async () => {
+      const io = createFakeIO();
+
+      const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({ name: 'demo', yes: true }),
+        registry: createFakePackageRegistry(),
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(config.keywords).toEqual([]);
     });
   });
 });

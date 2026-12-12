@@ -10,6 +10,7 @@ function createConfig(overrides: Partial<PackageConfig> = {}): PackageConfig {
     description: 'A demo package.',
     git: true,
     install: true,
+    keywords: [],
     license: 'MIT',
     packageManager: 'bun',
     packageName: 'demo',
@@ -103,6 +104,44 @@ describe('buildScaffoldPlan', () => {
 
     it('omits the private flag for public projects', () => {
       expect(renderManifest(false)).toEqual({ name: 'demo', version: '0.1.0' });
+    });
+  });
+
+  describe('when keywords are provided', () => {
+    const template = createTemplate({
+      files: [
+        {
+          contents:
+            '{\n  "name": {{json:packageName}},\n{{keywordsProperty}}  "version": "0.1.0"\n}',
+          render: true,
+          source: 'package.json.tmpl',
+          target: 'package.json',
+        },
+      ],
+    });
+
+    /**
+     * Renders the fixture package manifest with the given keywords.
+     *
+     * @param keywords Keywords to render.
+     * @returns The parsed manifest.
+     */
+    function renderManifest(keywords: string[]): unknown {
+      const contents = buildScaffoldPlan(createConfig({ keywords }), template).files[0]?.contents;
+
+      return JSON.parse(contents ?? '{}');
+    }
+
+    it('adds the keywords array to package.json', () => {
+      expect(renderManifest(['cli', 'scaffold'])).toEqual({
+        keywords: ['cli', 'scaffold'],
+        name: 'demo',
+        version: '0.1.0',
+      });
+    });
+
+    it('omits the keywords field when the list is empty', () => {
+      expect(renderManifest([])).toEqual({ name: 'demo', version: '0.1.0' });
     });
   });
 

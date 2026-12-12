@@ -9,6 +9,7 @@ export interface CliOptions {
   git?: boolean;
   help: boolean;
   install?: boolean;
+  keywords?: string;
   name?: string;
   packageManager?: SupportedPackageManager;
   yes: boolean;
@@ -22,6 +23,7 @@ The target directory defaults to the current directory.
 Options:
   -n, --name <name>                Package name
   -d, --description <text>         Package description
+  -k, --keywords <list>            Comma-separated package keywords
   -a, --author <name>              Package author
   -p, --package-manager <manager>  bun, npm, pnpm, or yarn
   -y, --yes                        Accept defaults and skip prompts
@@ -37,7 +39,7 @@ Examples:
 
 interface ValueOption {
   description: string;
-  key: 'author' | 'description' | 'name' | 'packageManager';
+  key: 'author' | 'description' | 'keywords' | 'name' | 'packageManager';
   long: string;
   short: string;
 }
@@ -45,6 +47,7 @@ interface ValueOption {
 const VALUE_OPTIONS: readonly ValueOption[] = [
   { description: 'Package author', key: 'author', long: '--author', short: '-a' },
   { description: 'Package description', key: 'description', long: '--description', short: '-d' },
+  { description: 'Package keywords', key: 'keywords', long: '--keywords', short: '-k' },
   { description: 'Package name', key: 'name', long: '--name', short: '-n' },
   {
     description: 'bun, npm, pnpm, or yarn',
@@ -78,6 +81,8 @@ const KNOWN_OPTION_KEYS = new Set([
   'h',
   'help',
   'install',
+  'k',
+  'keywords',
   'n',
   'name',
   'p',
@@ -100,7 +105,8 @@ function findValueOption(name: string): undefined | ValueOption {
  * Reads string-valued options from the raw arguments.
  *
  * Cac hands numeric-looking values back as numbers, so the raw arguments are
- * the source of truth for names, descriptions, authors, and package managers.
+ * the source of truth for names, descriptions, keywords, authors, and package
+ * managers.
  *
  * @param argv Arguments after the executable.
  * @returns The value options that were present.

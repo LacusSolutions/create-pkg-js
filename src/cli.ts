@@ -16,7 +16,8 @@ import { createClackPrompter } from './lib/prompts';
 import { createTerminal, type Terminal } from './lib/terminal';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';
 import { applyScaffoldPlan, assertTargetAvailable } from './scaffold/apply';
-import { resolveTargetDirectory } from './scaffold/config';
+import { formatAuthor, resolveTargetDirectory } from './scaffold/config';
+import { readGitIdentity } from './scaffold/git-identity';
 import { buildScaffoldPlan, formatScaffoldPlan } from './scaffold/plan';
 import { collectPackageConfig } from './scaffold/prompts';
 import { loadTemplate } from './scaffold/template';
@@ -105,11 +106,17 @@ export async function run(
   const runtime = detectRuntime(versions);
   const detected = await detectPackageManager({ cwd, env });
   const targetDirectory = resolveTargetDirectory(cwd, options.directory);
+  const commandRunner = dependencies.commands ?? createCommandRunner();
 
   await assertTargetAvailable(fileSystem, targetDirectory);
 
+  const gitIdentity = options.author === undefined ? await readGitIdentity(commandRunner) : null;
+  const defaultAuthor = gitIdentity ? formatAuthor(gitIdentity.name, gitIdentity.email) : '';
+
   const config = await collectPackageConfig({
+    colors,
     cwd,
+    defaultAuthor,
     detectedAgent: detected.agent,
     io,
     now: dependencies.now,
@@ -117,7 +124,6 @@ export async function run(
     registry: dependencies.registry ?? createNpmRegistry(),
     runtime,
   });
-  const commandRunner = dependencies.commands ?? createCommandRunner();
 
   io.print(`${colors.green('●')} Runtime:          ${colors.bold(formatRuntime(runtime))}`);
   io.print(`${colors.blue('●')} Package manager:  ${colors.bold(config.packageManager)}`);

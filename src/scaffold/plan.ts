@@ -35,6 +35,8 @@ export function buildScaffoldPlan(config: PackageConfig, template: LoadedTemplat
     author: config.author,
     copyrightHolder: config.author || config.packageName,
     description: config.description,
+    keywordsProperty:
+      config.keywords.length > 0 ? `  "keywords": ${JSON.stringify(config.keywords)},\n` : '',
     license: config.license,
     packageManager: config.packageManager,
     packageName: config.packageName,

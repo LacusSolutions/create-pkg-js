@@ -1,6 +1,7 @@
 import { type CliOptions } from '../args';
 import { type RuntimeInfo } from '../environment';
 import { type CliIO } from '../io';
+import { type Colors } from '../lib/colors';
 import { type PackageRegistry } from '../lib/npm-registry';
 import { type PackageManagerAgent } from '../lib/package-manager-detection';
 import {
@@ -14,13 +15,17 @@ import {
   DEFAULT_LICENSE,
   DEFAULT_TEMPLATE,
   type PackageConfig,
+  parseKeywords,
   resolveTargetDirectory,
   suggestedPackageName,
+  validateAuthor,
   validatePackageName,
 } from './config';
 
 export interface CollectPackageConfigOptions {
+  colors: Colors;
   cwd: string;
+  defaultAuthor: string;
   detectedAgent: null | PackageManagerAgent;
   io: CliIO;
   now?: () => Date;
@@ -59,6 +64,19 @@ function takenNameWarning(name: string): string {
 }
 
 /**
+ * Emphasizes a field name inside a question.
+ *
+ * Color is emphasis only: the plain text remains a complete question.
+ *
+ * @param colors Color palette used by the CLI.
+ * @param field Field name to highlight.
+ * @returns The highlighted field name.
+ */
+function highlight(colors: Colors, field: string): string {
+  return colors.bold(colors.cyan(field));
+}
+
+/**
  * Resolves a package name, asking again when the chosen name is taken.
  *
  * @param initialName Name from a flag, if any.
@@ -66,6 +84,7 @@ function takenNameWarning(name: string): string {
  * @param options Parsed flags, including `--yes`.
  * @param io Terminal I/O used for warnings and prompts.
  * @param registry Registry queried for name availability.
+ * @param colors Color palette used for the question.
  * @returns The accepted name and whether the project should be private.
  * @throws {Error} When a name is missing or invalid.
  */
@@ -75,6 +94,7 @@ async function resolveAvailablePackageName(
   options: CliOptions,
   io: CliIO,
   registry: PackageRegistry,
+  colors: Colors,
 ): Promise<ResolvedName> {
   let candidate = initialName;
   let useSuggestion = initialName === undefined;
@@ -86,7 +106,7 @@ async function resolveAvailablePackageName(
       } else {
         candidate = await io.promptText({
           default: useSuggestion && suggestedName ? suggestedName : undefined,
-          message: 'Package name',
+          message: `What's the ${highlight(colors, 'package name')}?`,
           validate: (value) => validatePackageName(value) ?? true,
         });
         useSuggestion = false;
@@ -139,7 +159,9 @@ async function resolveAvailablePackageName(
  *   cannot prompt.
  */
 export async function collectPackageConfig({
+  colors,
   cwd,
+  defaultAuthor,
   detectedAgent,
   io,
   now = (): Date => new Date(),
@@ -164,6 +186,7 @@ export async function collectPackageConfig({
     options,
     io,
     registry,
+    colors,
   );
 
   const description =
@@ -172,15 +195,26 @@ export async function collectPackageConfig({
       ? DEFAULT_DESCRIPTION
       : await io.promptText({
           default: DEFAULT_DESCRIPTION,
-          message: 'Package description',
+          message: `Provide a ${highlight(colors, 'description')} for the package.`,
         }));
+  const keywords =
+    options.keywords !== undefined
+      ? parseKeywords(options.keywords)
+      : options.yes
+        ? []
+        : parseKeywords(
+            await io.promptText({
+              message: `(optional) Define ${highlight(colors, 'keywords')} for the package, separated by commas.`,
+            }),
+          );
   const author =
     options.author
     ?? (options.yes
-      ? ''
+      ? defaultAuthor
       : await io.promptText({
-          default: '',
-          message: 'Author (optional)',
+          default: defaultAuthor,
+          message: `(optional) Who is the ${highlight(colors, 'author')} of the package?`,
+          validate: (value) => validateAuthor(value) ?? true,
         }));
   const packageManager =
     options.packageManager
@@ -189,7 +223,7 @@ export async function collectPackageConfig({
       : await io.promptSelect<SupportedPackageManager>({
           choices: PACKAGE_MANAGER_CHOICES,
           default: fallbackPackageManager,
-          message: 'Package manager',
+          message: `Which ${highlight(colors, 'package manager')} should the project use?`,
         }));
   const install =
     options.install
@@ -197,7 +231,7 @@ export async function collectPackageConfig({
       ? true
       : await io.promptConfirm({
           default: true,
-          message: 'Install dependencies?',
+          message: `Install ${highlight(colors, 'dependencies')} now?`,
         }));
   const git =
     options.git
@@ -205,7 +239,7 @@ export async function collectPackageConfig({
       ? true
       : await io.promptConfirm({
           default: true,
-          message: 'Initialize a Git repository?',
+          message: `Initialize a ${highlight(colors, 'Git repository')}?`,
         }));
 
   return {
@@ -213,6 +247,7 @@ export async function collectPackageConfig({
     description,
     git,
     install,
+    keywords,
     license: DEFAULT_LICENSE,
     packageManager,
     packageName,

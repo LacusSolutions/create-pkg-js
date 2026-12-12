@@ -11,6 +11,7 @@ export interface PackageConfig {
   description: string;
   git: boolean;
   install: boolean;
+  keywords: string[];
   license: string;
   packageManager: SupportedPackageManager;
   packageName: string;
@@ -43,6 +44,121 @@ export function validatePackageName(name: string): null | string {
   }
 
   return null;
+}
+
+/**
+ * Checks whether a string looks like an email address.
+ *
+ * This is a usability check, not full RFC 5322 validation.
+ *
+ * @param email Candidate address.
+ * @returns Whether the address has a local part, `@`, and a dotted domain.
+ */
+function isValidEmail(email: string): boolean {
+  if (email.length === 0 || /\s/.test(email)) {
+    return false;
+  }
+
+  const at = email.indexOf('@');
+
+  if (at <= 0 || at !== email.lastIndexOf('@')) {
+    return false;
+  }
+
+  const labels = email.slice(at + 1).split('.');
+
+  return labels.length > 1 && labels.every((label) => label.length > 0);
+}
+
+/**
+ * Formats a Git identity as an npm author field.
+ *
+ * Invalid email addresses are dropped so a broken Git configuration cannot
+ * produce an invalid default.
+ *
+ * @param name Git user name, possibly empty.
+ * @param email Git user email, possibly empty.
+ * @returns `Name <email>`, the name, `<email>`, or an empty string.
+ */
+export function formatAuthor(name: string, email: string): string {
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+  const address = isValidEmail(trimmedEmail) ? trimmedEmail : '';
+
+  if (trimmedName && address) {
+    return `${trimmedName} <${address}>`;
+  }
+
+  if (trimmedName) {
+    return trimmedName;
+  }
+
+  if (address) {
+    return `<${address}>`;
+  }
+
+  return '';
+}
+
+/**
+ * Splits a comma-separated keyword list into a deduplicated array.
+ *
+ * @param value Raw comma-separated input.
+ * @returns Trimmed, non-empty, unique keywords.
+ */
+export function parseKeywords(value: string): string[] {
+  const seen = new Set<string>();
+
+  return value
+    .split(',')
+    .map((keyword) => keyword.trim())
+    .filter((keyword) => {
+      if (keyword.length === 0 || seen.has(keyword)) {
+        return false;
+      }
+
+      seen.add(keyword);
+
+      return true;
+    });
+}
+
+/**
+ * Validates a prompted author value.
+ *
+ * An empty value is allowed because the field is optional. A value with angle
+ * brackets must use the `Name <email>` form with a plausible address; a value
+ * without brackets is accepted as a plain name.
+ *
+ * @param author Candidate author.
+ * @returns An error message, or `null` when the value is acceptable.
+ */
+export function validateAuthor(author: string): null | string {
+  const trimmed = author.trim();
+
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  const openBracket = trimmed.indexOf('<');
+  const closeBracket = trimmed.indexOf('>');
+
+  if (openBracket === -1 && closeBracket === -1) {
+    return null;
+  }
+
+  if (
+    openBracket === -1
+    || closeBracket !== trimmed.length - 1
+    || trimmed.lastIndexOf('<') !== openBracket
+    || trimmed.lastIndexOf('>') !== closeBracket
+  ) {
+    return 'Use the format "Name <email>".';
+  }
+
+  return isValidEmail(trimmed.slice(openBracket + 1, closeBracket).trim())
+    ? null
+    : 'Enter a valid email address.';
 }
 
 /**
