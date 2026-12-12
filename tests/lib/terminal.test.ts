@@ -23,4 +23,22 @@ describe('createTerminal', () => {
       expect(createTerminal({}).columns()).toBeUndefined();
     });
   });
+
+  describe('when clearing the terminal', () => {
+    it('clears the screen and scrollback and moves the cursor home', () => {
+      const writes: string[] = [];
+
+      createTerminal({
+        write: (text): void => {
+          writes.push(text);
+        },
+      }).clear();
+
+      expect(writes).toEqual(['\x1b[2J\x1b[3J\x1b[H']);
+    });
+
+    it('does nothing when the stream cannot be written to', () => {
+      expect(() => createTerminal({}).clear()).not.toThrow();
+    });
+  });
 });

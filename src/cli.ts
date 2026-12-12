@@ -85,14 +85,26 @@ export async function run(
   io: CliIO = createDefaultIO(),
   dependencies: CliDependencies = {},
 ): Promise<void> {
-  const options = parseArgs(argv);
   const colors = dependencies.colors ?? createColors();
   const terminal = dependencies.terminal ?? createTerminal();
   const fileSystem = dependencies.fs ?? createNodeFileSystem();
+  const now = dependencies.now ?? ((): Date => new Date());
   const version = await readPackageVersion(fileSystem);
 
-  io.print(renderBanner(version, { colors, columns: terminal.columns() }));
+  if (io.isInteractive) {
+    terminal.clear();
+  }
+
+  io.print(
+    renderBanner(version, {
+      colors,
+      columns: terminal.columns(),
+      year: now().getFullYear(),
+    }),
+  );
   io.print('');
+
+  const options = parseArgs(argv);
 
   if (options.help) {
     io.print(HELP_TEXT);
@@ -119,7 +131,7 @@ export async function run(
     defaultAuthor,
     detectedAgent: detected.agent,
     io,
-    now: dependencies.now,
+    now,
     options,
     registry: dependencies.registry ?? createNpmRegistry(),
     runtime,

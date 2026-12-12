@@ -34,6 +34,10 @@ function createDependencies(
     now: NOW,
     registry: createFakePackageRegistry(),
     templateRoot: DEFAULT_TEMPLATE_ROOT,
+    terminal: {
+      clear: (): void => {},
+      columns: (): number => 80,
+    },
     versions: VERSIONS,
     ...overrides,
   };
@@ -73,23 +77,54 @@ describe('formatRuntime', () => {
 
 describe('run', () => {
   describe('when help is requested', () => {
-    it('prints the banner and the usage', async () => {
+    it('clears the terminal, then prints the heading and the usage', async () => {
       const io = createFakeIO({ isInteractive: true });
       const fs = createFakeFileSystem({
         files: { [PACKAGE_JSON_PATH]: JSON.stringify({ version: '9.9.9' }) },
       });
+      let cleared = 0;
 
       await run(['--help'], io, {
         fs,
-        terminal: { columns: () => 120 },
+        terminal: {
+          clear: (): void => {
+            cleared += 1;
+          },
+          columns: () => 120,
+        },
       });
 
+      expect(cleared).toBe(1);
       expect(io.output).toHaveLength(3);
       expect(io.output[0]).toContain('v9.9.9');
-      expect(io.output[0]).toContain('scaffold JavaScript & TypeScript packages');
+      expect(io.output[0]).toContain('© ');
+      expect(io.output[0]).toContain('Lacus Solutions');
+      expect(io.output[0]).toContain('MIT License');
       expect(io.output[1]).toBe('');
       expect(io.output[2]).toBe(HELP_TEXT);
       expect(io.promptMessages).toEqual([]);
+    });
+  });
+
+  describe('when the terminal is not interactive', () => {
+    it('does not clear the terminal', async () => {
+      const io = createFakeIO({ isInteractive: false });
+      const fs = createFakeFileSystem({
+        files: { [PACKAGE_JSON_PATH]: JSON.stringify({ version: '9.9.9' }) },
+      });
+      let cleared = false;
+
+      await run(['--help'], io, {
+        fs,
+        terminal: {
+          clear: (): void => {
+            cleared = true;
+          },
+          columns: () => 120,
+        },
+      });
+
+      expect(cleared).toBe(false);
     });
   });
 
