@@ -18,6 +18,9 @@ export interface PromptSelectOptions<T extends string> {
 }
 
 export interface PromptTextOptions {
+  /**
+   * Starting value shown in the input area, editable and erasable by the user.
+   */
   default?: string;
   message: string;
   validate?: (value: string) => string | true;
@@ -47,6 +50,15 @@ export interface Prompter {
 type SelectChoices<T extends string> = Parameters<typeof select<T>>[0]['options'];
 
 /**
+ * Clack prompt functions, injectable for testing.
+ */
+export interface ClackPromptFunctions {
+  confirm: typeof confirm;
+  select: typeof select;
+  text: typeof text;
+}
+
+/**
  * Returns a prompt answer, turning a user cancellation into an error.
  *
  * @param answer Value returned by a clack prompt.
@@ -64,15 +76,29 @@ function unwrapPrompt<T>(answer: symbol | T): Exclude<T, symbol> {
 /**
  * Builds the prompter used by the executable.
  *
+ * @param prompts Clack prompt functions, injectable for testing.
  * @returns Prompting operations backed by `@clack/prompts`.
  */
-export function createClackPrompter(): Prompter {
+export function createClackPrompter(prompts: Partial<ClackPromptFunctions> = {}): Prompter {
+  const {
+    confirm: confirmPrompt,
+    select: selectPrompt,
+    text: textPrompt,
+  } = {
+    confirm,
+    select,
+    text,
+    ...prompts,
+  };
+
   return {
     confirm: async (options): Promise<boolean> =>
-      unwrapPrompt(await confirm({ initialValue: options.default, message: options.message })),
+      unwrapPrompt(
+        await confirmPrompt({ initialValue: options.default, message: options.message }),
+      ),
     select: async <T extends string>(options: PromptSelectOptions<T>): Promise<T> =>
       unwrapPrompt(
-        await select<T>({
+        await selectPrompt<T>({
           initialValue: options.default,
           message: options.message,
           options: options.choices.map((choice) => ({
@@ -86,8 +112,8 @@ export function createClackPrompter(): Prompter {
       const { validate } = options;
 
       return unwrapPrompt(
-        await text({
-          defaultValue: options.default,
+        await textPrompt({
+          initialValue: options.default,
           message: options.message,
           validate:
             validate === undefined
