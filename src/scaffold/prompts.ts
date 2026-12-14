@@ -96,7 +96,7 @@ async function resolveAvailablePackageName(
   registry: PackageRegistry,
   colors: Colors,
 ): Promise<ResolvedName> {
-  let candidate = initialName;
+  let candidate = initialName?.trim();
   let useSuggestion = initialName === undefined;
 
   for (;;) {
@@ -112,6 +112,8 @@ async function resolveAvailablePackageName(
         useSuggestion = false;
       }
     }
+
+    candidate = candidate.trim();
 
     const nameError = validatePackageName(candidate);
 
@@ -189,14 +191,15 @@ export async function collectPackageConfig({
     colors,
   );
 
-  const description =
+  const description = (
     options.description
     ?? (options.yes
       ? DEFAULT_DESCRIPTION
       : await io.promptText({
           default: DEFAULT_DESCRIPTION,
           message: `Provide a ${highlight(colors, 'description')} for the package.`,
-        }));
+        }))
+  ).trim();
   const keywords =
     options.keywords !== undefined
       ? parseKeywords(options.keywords)
@@ -207,7 +210,7 @@ export async function collectPackageConfig({
               message: `(optional) Define ${highlight(colors, 'keywords')} for the package, separated by commas.`,
             }),
           );
-  const author =
+  const author = (
     options.author
     ?? (options.yes
       ? defaultAuthor
@@ -215,7 +218,8 @@ export async function collectPackageConfig({
           default: defaultAuthor,
           message: `(optional) Who is the ${highlight(colors, 'author')} of the package?`,
           validate: (value) => validateAuthor(value) ?? true,
-        }));
+        }))
+  ).trim();
   const packageManager =
     options.packageManager
     ?? (options.yes

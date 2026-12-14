@@ -31,4 +31,33 @@ describe('createClackPrompter', () => {
       expect(received?.defaultValue).toBeUndefined();
     });
   });
+
+  describe('when text input has surrounding whitespace', () => {
+    it('trims the answer and validates the trimmed value', async () => {
+      const validated: string[] = [];
+      const prompter = createClackPrompter({
+        text: async (options): Promise<string> => {
+          if (typeof options.validate === 'function') {
+            options.validate('  Ada Lovelace  ');
+          }
+
+          return '  Ada Lovelace  ';
+        },
+      });
+
+      await expect(
+        prompter.text({
+          default: 'Ada Lovelace',
+          message: 'Author?',
+          validate: (value) => {
+            validated.push(value);
+
+            return true;
+          },
+        }),
+      ).resolves.toBe('Ada Lovelace');
+
+      expect(validated).toEqual(['Ada Lovelace']);
+    });
+  });
 });

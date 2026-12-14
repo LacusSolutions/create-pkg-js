@@ -534,4 +534,69 @@ describe('collectPackageConfig', () => {
       expect(config.keywords).toEqual([]);
     });
   });
+
+  describe('when values have surrounding whitespace', () => {
+    it('trims prompted values', async () => {
+      const io = createFakeIO({
+        confirmAnswers: [true, true],
+        isInteractive: true,
+        selectAnswers: ['bun'],
+        textAnswers: ['  demo  ', '  A demo package.  ', ' cli , scaffold ', '  Ada Lovelace  '],
+      });
+      const registry = createFakePackageRegistry();
+
+      const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions(),
+        registry,
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(registry.checkedNames).toEqual(['demo']);
+      expect(config).toEqual(
+        expectedConfig({
+          author: 'Ada Lovelace',
+          description: 'A demo package.',
+          keywords: ['cli', 'scaffold'],
+        }),
+      );
+    });
+
+    it('trims flag values', async () => {
+      const io = createFakeIO();
+      const registry = createFakePackageRegistry();
+
+      const config = await collectPackageConfig({
+        colors: COLORS,
+        defaultAuthor: '',
+        cwd: CWD,
+        detectedAgent: null,
+        io,
+        now: NOW,
+        options: createOptions({
+          author: '  Ada Lovelace  ',
+          description: '  A demo package.  ',
+          keywords: ' cli , scaffold ',
+          name: '  demo  ',
+          yes: true,
+        }),
+        registry,
+        runtime: BUN_RUNTIME,
+      });
+
+      expect(registry.checkedNames).toEqual(['demo']);
+      expect(config).toEqual(
+        expectedConfig({
+          author: 'Ada Lovelace',
+          description: 'A demo package.',
+          keywords: ['cli', 'scaffold'],
+        }),
+      );
+    });
+  });
 });

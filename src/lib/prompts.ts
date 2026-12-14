@@ -110,8 +110,7 @@ export function createClackPrompter(prompts: Partial<ClackPromptFunctions> = {})
       ),
     text: async (options): Promise<string> => {
       const { validate } = options;
-
-      return unwrapPrompt(
+      const answer = unwrapPrompt(
         await textPrompt({
           initialValue: options.default,
           message: options.message,
@@ -119,12 +118,14 @@ export function createClackPrompter(prompts: Partial<ClackPromptFunctions> = {})
             validate === undefined
               ? undefined
               : (value): string | undefined => {
-                  const result = validate(value ?? '');
+                  const result = validate((value ?? '').trim());
 
                   return result === true ? undefined : result;
                 },
         }),
       );
+
+      return answer.trim();
     },
   };
 }
