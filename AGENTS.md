@@ -31,17 +31,17 @@ Project instructions for any coding agent. Read this file first; load only the l
 
 ## Harness map
 
-| Load this                                                            | When                                                                                 |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [`.agents/context/project.md`](.agents/context/project.md)           | Product scope, current state, and non-goals                                          |
-| [`.agents/context/architecture.md`](.agents/context/architecture.md) | Module map, flows, and where to change code                                          |
-| [`.agents/rules/`](.agents/rules/)                                   | Non-negotiable constraints                                                           |
-| [`.agents/standards/`](.agents/standards/)                           | TypeScript, testing, CLI, and documentation conventions                              |
-| [`.agents/skills/`](.agents/skills/)                                 | Repeatable procedures: `add-cli-option`, `plan-feature`, `write-tests`, `prepare-pr` |
-| [`.agents/agents/`](.agents/agents/)                                 | Role cards for delegated work                                                        |
-| [`.agents/gates/`](.agents/gates/)                                   | Deterministic checks and the gate runner                                             |
-| [`docs/specs/`](docs/specs/)                                         | Feature specs and acceptance criteria                                                |
-| [`docs/adr/`](docs/adr/)                                             | Architecture decisions and their rationale                                           |
-| [`docs/`](docs/)                                                     | Human-facing documentation                                                           |
+| Load this                                                            | When                                                                                                       |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [`.agents/context/project.md`](.agents/context/project.md)           | Product scope, current state, and non-goals                                                                |
+| [`.agents/context/architecture.md`](.agents/context/architecture.md) | Module map, flows, and where to change code                                                                |
+| [`.agents/rules/`](.agents/rules/)                                   | Non-negotiable constraints                                                                                 |
+| [`.agents/standards/`](.agents/standards/)                           | TypeScript, testing, CLI, and documentation conventions                                                    |
+| [`.agents/skills/`](.agents/skills/)                                 | Repeatable procedures: `add-cli-option`, `develop-tool-setup`, `plan-feature`, `write-tests`, `prepare-pr` |
+| [`.agents/agents/`](.agents/agents/)                                 | Role cards for delegated work                                                                              |
+| [`.agents/gates/`](.agents/gates/)                                   | Deterministic checks and the gate runner                                                                   |
+| [`docs/specs/`](docs/specs/)                                         | Feature specs and acceptance criteria                                                                      |
+| [`docs/adr/`](docs/adr/)                                             | Architecture decisions and their rationale                                                                 |
+| [`docs/`](docs/)                                                     | Human-facing documentation                                                                                 |
 
 If a convention is missing or wrong, update the harness in the same change instead of inventing a local rule.

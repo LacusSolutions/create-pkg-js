@@ -24,6 +24,7 @@ const REQUIRED_PATHS = [
   '.agents/rules/core.md',
   '.agents/rules/git.md',
   '.agents/skills/add-cli-option/SKILL.md',
+  '.agents/skills/develop-tool-setup/SKILL.md',
   '.agents/skills/plan-feature/SKILL.md',
   '.agents/skills/prepare-pr/SKILL.md',
   '.agents/skills/write-tests/SKILL.md',

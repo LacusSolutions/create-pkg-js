@@ -6,6 +6,7 @@
 - `docs/` holds human-facing guides: contributing, development, architecture, testing, and releasing.
 - `docs/specs/` holds feature specs: goals, non-goals, contracts, and acceptance criteria.
 - `docs/adr/` holds architecture decision records: context, decision, consequences, and rejected alternatives.
+- `docs/tooling/` holds one setup dossier per tool or framework option, written by `develop-tool-setup` sessions and consumed by implementation and wrap-up sessions.
 - `.agents/` holds agent-facing rules, standards, context, skills, roles, and gates.
 - `AGENTS.md` is the short index for agents. It should stay under 100 lines and link to detail instead of inlining it.
 
