@@ -22,6 +22,7 @@ export function createFakeColors(): Colors {
 export interface FakeIO extends CliIO {
   output: string[];
   promptMessages: string[];
+  selectOptions: Array<PromptSelectOptions<string>>;
   warnings: string[];
 }
 
@@ -46,12 +47,14 @@ export function createFakeIO({
 }: FakeIOOptions = {}): FakeIO {
   const output: string[] = [];
   const promptMessages: string[] = [];
+  const selectOptions: Array<PromptSelectOptions<string>> = [];
   const warnings: string[] = [];
 
   return {
     isInteractive,
     output,
     promptMessages,
+    selectOptions,
     warnings,
     print: (message): void => {
       output.push(message);
@@ -63,6 +66,7 @@ export function createFakeIO({
     },
     promptSelect: <T extends string>(options: PromptSelectOptions<T>): Promise<T> => {
       promptMessages.push(options.message);
+      selectOptions.push(options);
 
       const answer = selectAnswers.shift();
 

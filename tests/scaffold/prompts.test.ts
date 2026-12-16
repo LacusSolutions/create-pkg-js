@@ -255,7 +255,7 @@ describe('collectPackageConfig', () => {
   });
 
   describe('when the package name is taken on npm', () => {
-    it('warns, explains the alternatives, and keeps the name private', async () => {
+    it('explains the conflict in the decision prompt and keeps the name private', async () => {
       const io = createFakeIO({
         confirmAnswers: [true, true],
         isInteractive: true,
@@ -277,10 +277,19 @@ describe('collectPackageConfig', () => {
       });
 
       expect(registry.checkedNames).toEqual(['react']);
-      expect(io.warnings.join('\n')).toContain('already taken on npm');
-      expect(io.output.join('\n')).toContain('already taken on npm');
-      expect(io.output.join('\n')).toContain('not forbidden');
-      expect(io.output.join('\n')).toContain('@your-scope/react');
+      expect(io.warnings).toEqual([]);
+      expect(io.selectOptions[0]?.choices).toEqual([
+        {
+          description: 'The package cannot be published to npm',
+          name: 'Keep "react" as private (already taken on npm)',
+          value: 'private',
+        },
+        {
+          description: 'Scoped names such as "@your-scope/react" avoid the collision',
+          name: 'Try another name',
+          value: 'rename',
+        },
+      ]);
       expect(io.promptMessages).toEqual([
         'How do you want to proceed?',
         'Provide a *description* for the package.',
@@ -325,6 +334,8 @@ describe('collectPackageConfig', () => {
       });
 
       expect(registry.checkedNames).toEqual(['react', 'fresh-name']);
+      expect(io.warnings).toEqual([]);
+      expect(io.output.join('\n')).not.toContain('Warning: the package name');
       expect(io.promptMessages).toEqual([
         'How do you want to proceed?',
         "What's the *package name*?",

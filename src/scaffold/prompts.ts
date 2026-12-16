@@ -47,18 +47,28 @@ interface ResolvedName {
 }
 
 /**
+ * Builds a scoped example that avoids a collision with the given name.
+ *
+ * @param name Package name that is already published.
+ * @returns A scoped alternative, e.g. `@your-scope/foo`.
+ */
+function scopedNameExample(name: string): string {
+  return name.startsWith('@') ? '@your-scope/package-name' : `@your-scope/${name}`;
+}
+
+/**
  * Explains why a taken name is a constraint and what the alternatives are.
+ *
+ * Used only when the run cannot prompt, so the warning cannot become stale.
  *
  * @param name Package name that is already published.
  * @returns The warning shown before the decision prompt.
  */
 function takenNameWarning(name: string): string {
-  const scopedExample = name.startsWith('@') ? '@your-scope/package-name' : `@your-scope/${name}`;
-
   return [
     `Warning: the package name "${name}" is already taken on npm.`,
     'Using it is not forbidden; it only prevents publishing the package to npm.',
-    `Scoped names such as "${scopedExample}" avoid the collision.`,
+    `Scoped names such as "${scopedNameExample(name)}" avoid the collision.`,
     'If you keep the name, mark the project as private.',
   ].join('\n');
 }
@@ -127,9 +137,8 @@ async function resolveAvailablePackageName(
       return { name: candidate, private: false };
     }
 
-    io.warn(takenNameWarning(candidate));
-
     if (options.yes) {
+      io.warn(takenNameWarning(candidate));
       io.print(`Keeping "${candidate}" and marking the project as private.`);
 
       return { name: candidate, private: true };
@@ -137,8 +146,16 @@ async function resolveAvailablePackageName(
 
     const decision = await io.promptSelect<NameDecision>({
       choices: [
-        { name: `Mark the project as private and keep "${candidate}"`, value: 'private' },
-        { name: 'Try another name', value: 'rename' },
+        {
+          description: 'The package cannot be published to npm',
+          name: `Keep "${candidate}" as private (already taken on npm)`,
+          value: 'private',
+        },
+        {
+          description: `Scoped names such as "${scopedNameExample(candidate)}" avoid the collision`,
+          name: 'Try another name',
+          value: 'rename',
+        },
       ],
       default: 'private',
       message: 'How do you want to proceed?',
