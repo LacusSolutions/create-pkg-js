@@ -3,10 +3,12 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { generateFeaturePresenceCombinations } from './combinations';
 import { validateDryRunParity } from './dry-run-validation';
 import { loadTemplateSeed } from './matrix-filesystem';
+import { type MatrixExecutionSelection, selectMatrixCombinations } from './matrix-selection';
 import { errorMessage } from './matrix-validation';
 import { type WorkerFailure } from './worker-pool';
 
 interface DryRunWorkerData {
+  selection: MatrixExecutionSelection;
   shardCount: number;
   shardIndex: number;
 }
@@ -16,11 +18,12 @@ interface DryRunWorkerResult {
   tested: number;
 }
 
-async function runWorker({ shardCount, shardIndex }: DryRunWorkerData): Promise<void> {
+async function runWorker({ selection, shardCount, shardIndex }: DryRunWorkerData): Promise<void> {
   const seed = await loadTemplateSeed();
-  const combinations = generateFeaturePresenceCombinations().filter(
-    (_, index) => index % shardCount === shardIndex,
-  );
+  const combinations = selectMatrixCombinations(
+    generateFeaturePresenceCombinations(),
+    selection,
+  ).filter((_, index) => index % shardCount === shardIndex);
   const failures: WorkerFailure[] = [];
 
   for (const combination of combinations) {

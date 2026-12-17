@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'bun:test';
 
-import {
-  SUPPORTED_PACKAGE_MANAGERS,
-  type SupportedPackageManager,
-} from '../../src/package-manager';
+import { type SupportedPackageManager } from '../../src/package-manager';
 import { generateFeatureCombinations } from './helpers/combinations';
+import { parseMatrixSelection, selectMatrixCombinations } from './helpers/matrix-selection';
 import { runShardedWorkers, type ShardedRunResult } from './helpers/worker-pool';
 
 const WORKER_URL = new URL('./helpers/matrix-worker.ts', import.meta.url);
-const MAX_WORKERS = 8;
 const MATRIX_TIMEOUT_MS = 180_000;
 const EXPECTED_COMBINATION_COUNT = 19_110;
+const SELECTION = parseMatrixSelection();
+const SELECTED_COMBINATIONS = selectMatrixCombinations(generateFeatureCombinations(), SELECTION);
 
 async function runPackageManagerMatrix(
   packageManager: SupportedPackageManager,
 ): Promise<ShardedRunResult> {
   return runShardedWorkers({
-    baseData: { packageManager },
-    maxWorkers: MAX_WORKERS,
+    baseData: { packageManager, selection: SELECTION },
+    maxWorkers: SELECTION.maxWorkers,
     workerUrl: WORKER_URL,
   });
 }
@@ -68,14 +67,17 @@ describe('feature matrix', () => {
     });
   });
 
-  SUPPORTED_PACKAGE_MANAGERS.forEach((packageManager) => {
+  SELECTION.packageManagers.forEach((packageManager) => {
     describe(`when the package manager is ${packageManager}`, () => {
       it(
         'scaffolds every valid combination identically through CLI flags and interactive prompts',
         async () => {
+          const expected = SELECTED_COMBINATIONS.filter(
+            (combination) => combination.packageManager === packageManager,
+          ).length;
           const { failures, tested } = await runPackageManagerMatrix(packageManager);
 
-          expect(tested).toBeGreaterThan(0);
+          expect(tested).toBe(expected);
           expect(failures.map((failure) => `${failure.id}: ${failure.message}`)).toEqual([]);
         },
         MATRIX_TIMEOUT_MS,

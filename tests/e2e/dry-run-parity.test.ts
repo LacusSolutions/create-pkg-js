@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 
 import { generateFeaturePresenceCombinations } from './helpers/combinations';
+import { parseMatrixSelection, selectMatrixCombinations } from './helpers/matrix-selection';
 import { runShardedWorkers } from './helpers/worker-pool';
 
 const WORKER_URL = new URL('./helpers/dry-run-worker.ts', import.meta.url);
-const MAX_WORKERS = 8;
 const DRY_RUN_TIMEOUT_MS = 120_000;
 const EXPECTED_PRESENCE_COMBINATION_COUNT = 1_560;
+const SELECTION = parseMatrixSelection();
+const SELECTED_COMBINATIONS = selectMatrixCombinations(
+  generateFeaturePresenceCombinations(),
+  SELECTION,
+);
 
 describe('dry-run parity', () => {
   describe('when enumerating the feature-presence matrix', () => {
@@ -36,12 +41,12 @@ describe('dry-run parity', () => {
       'prints the same files and commands as apply without writing or spawning',
       async () => {
         const { failures, tested } = await runShardedWorkers({
-          baseData: {},
-          maxWorkers: MAX_WORKERS,
+          baseData: { selection: SELECTION },
+          maxWorkers: SELECTION.maxWorkers,
           workerUrl: WORKER_URL,
         });
 
-        expect(tested).toBe(EXPECTED_PRESENCE_COMBINATION_COUNT);
+        expect(tested).toBe(SELECTED_COMBINATIONS.length);
         expect(failures.map((failure) => `${failure.id}: ${failure.message}`)).toEqual([]);
       },
       DRY_RUN_TIMEOUT_MS,
