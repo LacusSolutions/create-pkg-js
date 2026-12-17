@@ -260,6 +260,41 @@ function expectedLintStagedGlob(features: FeatureSelections): string {
   return `*.{${extensions.join(',')}}`;
 }
 
+function expectedEslintExtraOptions(features: FeatureSelections): string {
+  const rules: string[] = [];
+
+  if (features.testRunner === 'bun-test') {
+    rules.push(
+      "    'import-x/no-unresolved': [",
+      "      'error',",
+      '      {',
+      '        amd: true,',
+      '        caseSensitive: true,',
+      '        caseSensitiveStrict: true,',
+      '        commonjs: true,',
+      "        ignore: ['^bun:'],",
+      '      },',
+      '    ],',
+    );
+  }
+
+  if (features.react && !features.typescript && features.reactMinVersion === '16.8') {
+    rules.push(
+      "    'no-unused-vars': [",
+      "      'error',",
+      '      {',
+      "        args: 'all',",
+      "        argsIgnorePattern: '^_',",
+      '        ignoreRestSiblings: true,',
+      "        varsIgnorePattern: '^React$',",
+      '      },',
+      '    ],',
+    );
+  }
+
+  return rules.length === 0 ? '' : ['', '  rules: {', ...rules, '  },'].join('\n');
+}
+
 function expectedExec(packageManager: SupportedPackageManager, binary: string): string {
   switch (packageManager) {
     case 'bun':
@@ -331,11 +366,8 @@ function expectedPackageJson(combination: FeatureCombination): Record<string, un
     Object.assign(devDependencies, {
       'eslint': '^10.17.0',
       'eslint-config-any': '^3.0.0-beta.3',
+      'typescript': '~6.0.3',
     });
-
-    if (features.typescript) {
-      devDependencies.typescript = '~6.0.3';
-    }
   }
 
   if (features.husky) {
@@ -777,9 +809,10 @@ export function assertGeneratedProject(
 
   if (features.eslint) {
     ok(ESLINT_PRESETS.includes(features.eslintPreset), 'Invalid ESLint preset in combination');
+
     equal(
       fileContents(files, 'eslint.config.mjs'),
-      `import anyConfig from 'eslint-config-any';\n\nexport default anyConfig.${features.eslintPreset}();\n`,
+      `import anyConfig from 'eslint-config-any';\n\nexport default anyConfig.${features.eslintPreset}({\n  ignores: [...anyConfig.files.ignores, 'package-lock.json'],${expectedEslintExtraOptions(features)}\n});\n`,
       'Unexpected ESLint config',
     );
   }
@@ -841,6 +874,10 @@ export function assertGeneratedProject(
 
     if (react && features.typescript) {
       ok(config.includes("testEnvironment: 'jsdom'"), 'Jest React TS dom mismatch');
+      ok(
+        config.includes("customExportConditions: ['node', 'node-addons']"),
+        'Jest React export conditions mismatch',
+      );
       ok(config.includes('ts-jest'), 'Jest TypeScript transform mismatch');
       ok(
         config.includes("extensionsToTreatAsEsm: ['.ts', '.tsx']"),
@@ -848,6 +885,10 @@ export function assertGeneratedProject(
       );
     } else if (react) {
       ok(config.includes("testEnvironment: 'jsdom'"), 'Jest React dom mismatch');
+      ok(
+        config.includes("customExportConditions: ['node', 'node-addons']"),
+        'Jest React export conditions mismatch',
+      );
       ok(config.includes('babel-jest'), 'Jest JavaScript transform mismatch');
       ok(
         config.includes(`runtime: '${react.classic ? 'classic' : 'automatic'}'`),

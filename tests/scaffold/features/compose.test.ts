@@ -163,15 +163,28 @@ describe('composeFeatureFiles', () => {
       const pkg = parsedPackageJson(files);
 
       expect(files.get('eslint.config.mjs')).toBe(
-        "import anyConfig from 'eslint-config-any';\n\nexport default anyConfig.browser();\n",
+        "import anyConfig from 'eslint-config-any';\n\nexport default anyConfig.browser({\n  ignores: [...anyConfig.files.ignores, 'package-lock.json'],\n});\n",
       );
       expect(pkg.scripts).toMatchObject({ 'lint': 'eslint', 'lint:fix': 'eslint --fix' });
       expect(pkg.devDependencies).toMatchObject({
         'eslint': '^10.17.0',
         'eslint-config-any': '^3.0.0-beta.3',
       });
-      expect(pkg.devDependencies.typescript).toBeUndefined();
+      expect(pkg.devDependencies.typescript).toBe('~6.0.3');
       expect(files.get('README.md')).toContain('npm run lint # lint with ESLint');
+    });
+
+    it('ignores bun: imports when Bun test is selected', async () => {
+      const files = await buildPlan({
+        features: { eslint: true, eslintPreset: 'node', testRunner: 'bun-test' },
+        packageManager: 'bun',
+      });
+
+      expect(files.get('eslint.config.mjs')).toContain(
+        "ignores: [...anyConfig.files.ignores, 'package-lock.json'],",
+      );
+      expect(files.get('eslint.config.mjs')).toContain("ignore: ['^bun:'],");
+      expect(files.get('eslint.config.mjs')).not.toContain('anyConfig.node();');
     });
 
     it('collapses the shared TypeScript dependency range', async () => {

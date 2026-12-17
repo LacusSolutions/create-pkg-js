@@ -161,6 +161,9 @@ JavaScript React (`typescript.enabled === false`):
 ```javascript
 export default {
   testEnvironment: 'jsdom',
+  testEnvironmentOptions: {
+    customExportConditions: ['node', 'node-addons'],
+  },
   transform: {
     '^.+\\.jsx?$': [
       'babel-jest',
@@ -182,6 +185,9 @@ TypeScript React (`typescript.enabled === true`):
 ```javascript
 export default {
   testEnvironment: 'jsdom',
+  testEnvironmentOptions: {
+    customExportConditions: ['node', 'node-addons'],
+  },
   extensionsToTreatAsEsm: ['.ts', '.tsx'],
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { useESM: true }],
@@ -191,6 +197,8 @@ export default {
   },
 };
 ```
+
+- `customExportConditions` keeps jsdom DOM APIs while resolving `react-dom/server` through its Node build, avoiding the browser build's `MessageChannel` dependency in Jest's jsdom environment.
 
 - `ts-jest` reads `tsconfig.json`; React sets `"jsx": "react-jsx"` or `"jsx": "react"` there, so the TSX variant needs no JSX options in `jest.config.js`.
 - `moduleNameMapper` maps relative `.js` specifiers to extensionless modules for ESM TypeScript resolution; generated TS tests use extensionless imports (`../src/index`, `../src/greeting`), which Jest resolves directly (verified).

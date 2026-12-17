@@ -127,7 +127,7 @@ describe.skipIf(process.platform === 'win32')('interactive CLI process', () => {
       expect(JSON.parse(await readText(join(target, 'tsconfig.json')))).toMatchObject({
         compilerOptions: { jsx: 'react-jsx' },
       });
-      expect(await readText(join(target, 'eslint.config.mjs'))).toContain('anyConfig.react()');
+      expect(await readText(join(target, 'eslint.config.mjs'))).toContain('anyConfig.react({');
       expect(await readText(join(target, 'vitest.config.js'))).toContain("runtime: 'automatic'");
       expect(await readText(join(target, '.husky/pre-commit'))).toBe('pnpm exec lint-staged\n');
       expect(await readText(join(target, '.husky/commit-msg'))).toBe(
@@ -199,7 +199,7 @@ describe.skipIf(process.platform === 'win32')('interactive CLI process', () => {
       });
       expect(await readText(join(target, 'src/index.ts'))).toContain('sayHi');
       expect(await readText(join(target, 'src/index.test.ts'))).toContain("from '@jest/globals'");
-      expect(await readText(join(target, 'eslint.config.mjs'))).toContain('anyConfig.browser()');
+      expect(await readText(join(target, 'eslint.config.mjs'))).toContain('anyConfig.browser({');
       expect(await readText(join(target, 'jest.config.js'))).toContain("testEnvironment: 'node'");
       expect(existsSync(join(target, '.git'))).toBe(false);
       expect(existsSync(join(target, '.husky'))).toBe(false);

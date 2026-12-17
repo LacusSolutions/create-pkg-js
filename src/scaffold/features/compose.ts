@@ -315,6 +315,45 @@ function testComment(runner: FeatureSelections['testRunner']): string {
   }
 }
 
+function eslintExtraOptions(selections: FeatureSelections): string {
+  const rules: string[] = [];
+
+  if (selections.testRunner === 'bun-test') {
+    rules.push(
+      "    'import-x/no-unresolved': [",
+      "      'error',",
+      '      {',
+      '        amd: true,',
+      '        caseSensitive: true,',
+      '        caseSensitiveStrict: true,',
+      '        commonjs: true,',
+      "        ignore: ['^bun:'],",
+      '      },',
+      '    ],',
+    );
+  }
+
+  if (selections.react && !selections.typescript && selections.reactMinVersion === '16.8') {
+    rules.push(
+      "    'no-unused-vars': [",
+      "      'error',",
+      '      {',
+      "        args: 'all',",
+      "        argsIgnorePattern: '^_',",
+      '        ignoreRestSiblings: true,',
+      "        varsIgnorePattern: '^React$',",
+      '      },',
+      '    ],',
+    );
+  }
+
+  if (rules.length === 0) {
+    return '';
+  }
+
+  return ['', '  rules: {', ...rules, '  },'].join('\n');
+}
+
 /**
  * Builds all generated files for a configuration that has composable features.
  *
@@ -460,16 +499,15 @@ export function composeFeatureFiles(
     addDependencies(pkg, 'devDependencies', {
       'eslint': '^10.17.0',
       'eslint-config-any': '^3.0.0-beta.3',
+      'typescript': '~6.0.3',
     });
-
-    if (selections.typescript) {
-      addDependencies(pkg, 'devDependencies', { typescript: '~6.0.3' });
-    }
-
     addScripts(pkg, { 'lint': 'eslint', 'lint:fix': 'eslint --fix' });
     eslintContents = renderTemplate(
       requireTemplate(featureTemplates, 'eslint/eslint.config.mjs.tmpl'),
-      { factory: selections.eslintPreset },
+      {
+        extraOptions: eslintExtraOptions(selections),
+        factory: selections.eslintPreset,
+      },
     );
   }
 

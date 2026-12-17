@@ -120,7 +120,7 @@ describe('built CLI process', () => {
         expect(JSON.parse(await readText(join(target, 'tsconfig.json')))).toMatchObject({
           compilerOptions: { jsx: 'react' },
         });
-        expect(await readText(join(target, 'eslint.config.mjs'))).toContain('anyConfig.react()');
+        expect(await readText(join(target, 'eslint.config.mjs'))).toContain('anyConfig.react({');
         expect(await readText(join(target, 'jest.config.js'))).toContain(
           "testEnvironment: 'jsdom'",
         );

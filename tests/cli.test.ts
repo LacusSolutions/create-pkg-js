@@ -478,7 +478,7 @@ describe('run', () => {
         expect(JSON.parse(await readGenerated(cwd, 'demo/tsconfig.json')).compilerOptions.jsx).toBe(
           'react',
         );
-        expect(await readGenerated(cwd, 'demo/eslint.config.mjs')).toContain('anyConfig.react()');
+        expect(await readGenerated(cwd, 'demo/eslint.config.mjs')).toContain('anyConfig.react({');
         expect(await readGenerated(cwd, 'demo/vitest.config.js')).toContain("runtime: 'classic'");
         expect(packageJson.scripts.test).toBe('vitest run');
         expect(packageJson.devDependencies.vitest).toBe('^5.1.2');
