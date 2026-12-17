@@ -26,6 +26,7 @@ Project instructions for any coding agent. Read this file first; load only the l
 | Run from source          | `bun run dev`                                             |
 | Type-check / lint / test | `bun run type-check` / `bun run lint` / `bun run test:ci` |
 | End-to-end tests         | `bun run test:e2e`                                        |
+| Generated-project E2E    | `bun run test:e2e:generated`                              |
 | Build bundle             | `bun run build`                                           |
 | All deterministic gates  | `bun run gate`                                            |
 | Interactive commit       | `bun run commit`                                          |

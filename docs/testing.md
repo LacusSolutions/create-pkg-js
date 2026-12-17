@@ -5,9 +5,10 @@
 Tests use Bun's built-in runner (`bun:test`). Do not add Jest, Vitest, or another framework.
 
 ```bash
-bun run test      # LCOV coverage in tests/__coverage__/
-bun run test:ci   # No coverage, used by the gate and CI
-bun run test:e2e  # End-to-end suite only
+bun run test             # LCOV coverage in tests/__coverage__/
+bun run test:ci          # No coverage, used by the gate and CI
+bun run test:e2e         # Offline end-to-end suite only
+bun run test:e2e:generated # Real install/build/lint/test tier (network required)
 ```
 
 ## Layout
@@ -18,22 +19,33 @@ One test file per source module, under `tests/`, named `<module>.test.ts`, plus 
 tests/
 ├── e2e/
 │   ├── helpers/
+│   │   ├── cli-snapshot.ts
 │   │   ├── combinations.ts
 │   │   ├── dry-run-validation.ts
 │   │   ├── dry-run-worker.ts
 │   │   ├── expectations.ts
+│   │   ├── generated-projects.ts
+│   │   ├── golden-cases.ts
+│   │   ├── golden.ts
 │   │   ├── matrix-filesystem.ts
 │   │   ├── matrix-validation.ts
 │   │   ├── matrix-worker.ts
 │   │   ├── offline-fetch.mjs
 │   │   ├── process.ts
 │   │   ├── pty.ts
+│   │   ├── syntax.ts
+│   │   ├── update-golden.ts
 │   │   └── worker-pool.ts
 │   ├── cli-process.test.ts
+│   ├── determinism.test.ts
 │   ├── dry-run-parity.test.ts
 │   ├── feature-matrix.test.ts
+│   ├── generated-projects.e2e.ts
+│   ├── golden-projects.test.ts
 │   ├── interactive-process.test.ts
-│   └── invalid-matrix.test.ts
+│   ├── invalid-matrix.test.ts
+│   ├── metadata.test.ts
+│   └── syntax.test.ts
 ├── helpers/
 │   └── fakes.ts
 ├── lib/
@@ -79,6 +91,7 @@ tests/e2e/
 │   ├── dry-run-validation.ts
 │   ├── dry-run-worker.ts
 │   ├── expectations.ts
+│   ├── generated-projects.ts
 │   ├── golden-cases.ts
 │   ├── golden.ts
 │   ├── matrix-filesystem.ts
@@ -87,16 +100,19 @@ tests/e2e/
 │   ├── offline-fetch.mjs
 │   ├── process.ts
 │   ├── pty.ts
+│   ├── syntax.ts
 │   ├── update-golden.ts
 │   └── worker-pool.ts
 ├── cli-process.test.ts
 ├── determinism.test.ts
 ├── dry-run-parity.test.ts
 ├── feature-matrix.test.ts
+├── generated-projects.e2e.ts
 ├── golden-projects.test.ts
 ├── interactive-process.test.ts
 ├── invalid-matrix.test.ts
-└── metadata.test.ts
+├── metadata.test.ts
+└── syntax.test.ts
 ```
 
 Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` provides `createFakeIO`, `createFakeFileSystem`, and `createFakeCommandRunner`; prefer them over mocking modules.
@@ -113,6 +129,8 @@ Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` 
 - `metadata.test.ts` covers scoped package names, whitespace/duplicate keywords, author formats, empty metadata, and target-directory name normalization (accents, spaces, and leading/trailing separators).
 - `cli-process.test.ts` builds `bin/index.mjs` once and spawns the published bundle with both Node.js and Bun. It verifies help, rich combinations with real `git init`, runtime defaults, Bun relaunch when launched through `bunx` on Node.js, dry-run, install commands through PATH shims, and error paths. A preload module stubs the npm registry so tests never depend on the network, and global Git configuration is isolated to a temporary empty file.
 - `interactive-process.test.ts` drives the real prompts through a POSIX pseudo-terminal (`script`) with keyboard input for confirms, selects, multiselects, text editing, and package-name retries. It covers fully interactive runs on Bun, partially pre-answered runs on Node.js, taken-name rename flows, and non-interactive rejection. This file is skipped on Windows, where `script` is unavailable.
+- `syntax.test.ts` and the matrix validation parse every distinct generated `.js`/`.mjs`/`.cjs`/`.jsx`/`.ts`/`.tsx` output with the TypeScript compiler and validate generated JSON configs, caching by contents so the exhaustive matrix checks syntax without multiplying parse work.
+- `generated-projects.e2e.ts` is the opt-in real-execution tier (`bun run test:e2e:generated`, also a dedicated CI job) that scaffolds the 12 golden combinations into temporary directories, installs dependencies with the selected package manager, then runs real `build`, `type-check`, `lint`, `test`, and sampled `test:coverage` scripts. It asserts `dist/` and coverage artifacts, and exercises `prepare`/Husky installation for one hooks project. It needs network access and `npm`, `bun`, `pnpm`, and `yarn` on `PATH`.
 
 The matrix uses the project's own adapter boundary (`run()` with injected filesystem, commands, and terminal I/O) so exhaustive coverage stays fast; the process tests cover binary bootstrap, real filesystem and process effects, and terminal behavior on both runtimes.
 

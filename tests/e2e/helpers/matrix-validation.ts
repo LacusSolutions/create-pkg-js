@@ -24,6 +24,7 @@ import {
   type MatrixFileSystem,
   type TemplateSeed,
 } from './matrix-filesystem';
+import { assertGeneratedFileSyntax } from './syntax';
 
 export const MATRIX_CWD = '/work';
 
@@ -140,6 +141,7 @@ export async function validateCombination(
   );
 
   assertGeneratedProject(combination, cliFiles);
+  assertGeneratedFileSyntax(cliFiles);
 
   const cliOutput = cliIO.output.join('\n');
 

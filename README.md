@@ -165,6 +165,7 @@ bun run type-check   # TypeScript without emitting files
 bun run lint         # ESLint + Prettier
 bun run test         # Bun tests with LCOV coverage
 bun run test:e2e     # end-to-end suite only
+bun run test:e2e:generated # real install/build/test tier (network required)
 bun run gate         # every deterministic gate
 ```
 

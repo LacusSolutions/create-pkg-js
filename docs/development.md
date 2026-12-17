@@ -27,6 +27,7 @@ bun run lint:fix     # ESLint + Prettier with auto-fix
 bun run test         # Tests with LCOV coverage in tests/__coverage__/
 bun run test:ci      # Tests without coverage
 bun run test:e2e     # End-to-end suite only
+bun run test:e2e:generated # Real install/build/test tier (network required)
 bun run gate         # Every deterministic gate
 bun run commit       # Interactive conventional-commit prompt
 ```
