@@ -18,7 +18,7 @@ import {
 } from '../../../src/scaffold/features/types';
 import { type FakeIOOptions } from '../../helpers/fakes';
 
-export type MatrixMode = 'apply' | 'cli' | 'dry-run' | 'interactive';
+export type MatrixMode = 'apply' | 'cli' | 'dry-run' | 'golden' | 'interactive';
 
 export interface FeatureCombination {
   features: FeatureSelections;

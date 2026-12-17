@@ -66,6 +66,39 @@ tests/
 └── version.test.ts
 ```
 
+The end-to-end fixture layout inside `tests/e2e/`:
+
+```text
+tests/e2e/
+├── fixtures/
+│   └── golden/
+│       └── <case-id>.json          # complete expected project trees
+├── helpers/
+│   ├── cli-snapshot.ts
+│   ├── combinations.ts
+│   ├── dry-run-validation.ts
+│   ├── dry-run-worker.ts
+│   ├── expectations.ts
+│   ├── golden-cases.ts
+│   ├── golden.ts
+│   ├── matrix-filesystem.ts
+│   ├── matrix-validation.ts
+│   ├── matrix-worker.ts
+│   ├── offline-fetch.mjs
+│   ├── process.ts
+│   ├── pty.ts
+│   ├── update-golden.ts
+│   └── worker-pool.ts
+├── cli-process.test.ts
+├── determinism.test.ts
+├── dry-run-parity.test.ts
+├── feature-matrix.test.ts
+├── golden-projects.test.ts
+├── interactive-process.test.ts
+├── invalid-matrix.test.ts
+└── metadata.test.ts
+```
+
 Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` provides `createFakeIO`, `createFakeFileSystem`, and `createFakeCommandRunner`; prefer them over mocking modules.
 
 ## End-to-end suite
@@ -75,6 +108,9 @@ Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` 
 - `feature-matrix.test.ts` enumerates every valid feature combination (19,110 selections across TypeScript, React versions, ESLint presets, test runners and placements, Git, Husky hook presets, Semantic Release, and package managers). Each case runs twice through `run()` with the real templates loaded into an isolated in-memory filesystem — once with CLI flags and `--yes`, once with fully interactive prompt answers — and asserts the generated project matches the independent feature rules and that both modes produce identical files, commands, and output. Worker threads shard the matrix by package manager; the test can take tens of seconds but avoids spawning a process per combination.
 - `invalid-matrix.test.ts` enumerates invalid CLI states — conflicting flags, conflicting runners, prerequisite and private-package violations, invalid option values, missing values, unknown options, multiple positionals, and non-interactive prompting without `--yes` — and asserts each rejects with its exact message before writing files, creating the target, or spawning commands.
 - `dry-run-parity.test.ts` runs the reduced feature-presence matrix (1,560 default-variant combinations) through both apply and `--dry-run`, asserting the dry-run plan lists the same files and commands in order while writing nothing and spawning no processes.
+- `golden-projects.test.ts` compares 12 canonical projects byte-for-byte against complete JSON fixtures under `tests/e2e/fixtures/golden/<case-id>.json`, covering every package manager, test runner, placement, ESLint preset, JavaScript/TypeScript, React classic/automatic, Husky hook mix, and Semantic Release. Intentional template or output changes are refreshed with `bun run test:e2e:update-golden` and reviewed as a diff before committing.
+- `determinism.test.ts` runs every golden combination twice to assert identical files, output, and commands, then verifies inline `--option=value`, short flags, reordered flags, target-last placement, and explicit `--no-*` negatives converge on the same project.
+- `metadata.test.ts` covers scoped package names, whitespace/duplicate keywords, author formats, empty metadata, and target-directory name normalization (accents, spaces, and leading/trailing separators).
 - `cli-process.test.ts` builds `bin/index.mjs` once and spawns the published bundle with both Node.js and Bun. It verifies help, rich combinations with real `git init`, runtime defaults, Bun relaunch when launched through `bunx` on Node.js, dry-run, install commands through PATH shims, and error paths. A preload module stubs the npm registry so tests never depend on the network, and global Git configuration is isolated to a temporary empty file.
 - `interactive-process.test.ts` drives the real prompts through a POSIX pseudo-terminal (`script`) with keyboard input for confirms, selects, multiselects, text editing, and package-name retries. It covers fully interactive runs on Bun, partially pre-answered runs on Node.js, taken-name rename flows, and non-interactive rejection. This file is skipped on Windows, where `script` is unavailable.
 

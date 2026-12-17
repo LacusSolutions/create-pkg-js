@@ -59,6 +59,7 @@
     "test": "bun test --coverage --coverage-reporter=lcov --coverage-dir=tests/__coverage__",
     "test:ci": "bun test",
     "test:e2e": "bun test tests/e2e",
+    "test:e2e:update-golden": "bun tests/e2e/helpers/update-golden.ts",
     "gate": "bun .agents/gates/run.mjs",
     "gate:harness": "bun .agents/gates/harness-check.mjs"
   },
