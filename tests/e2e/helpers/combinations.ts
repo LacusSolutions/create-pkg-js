@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
 import {
   SUPPORTED_PACKAGE_MANAGERS,
@@ -238,7 +238,7 @@ export function selectedHooks(features: FeatureSelections): HuskyHookPreset[] {
  * @returns Absolute virtual path.
  */
 export function matrixTargetDirectory(combination: FeatureCombination, mode: MatrixMode): string {
-  return join('/work', mode, combination.id, MATRIX_PACKAGE_NAME);
+  return resolve('/work', mode, combination.id, MATRIX_PACKAGE_NAME);
 }
 
 /**

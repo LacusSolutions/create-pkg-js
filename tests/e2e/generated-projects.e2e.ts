@@ -19,15 +19,21 @@ import { GOLDEN_CASES } from './helpers/golden-cases';
 
 let activeWorkspace: GeneratedWorkspace;
 
-beforeAll(async () => {
-  activeWorkspace = await createGeneratedWorkspace();
-});
+beforeAll(
+  async () => {
+    activeWorkspace = await createGeneratedWorkspace();
+  },
+  { timeout: 60_000 },
+);
 
-afterAll(async () => {
-  if (activeWorkspace) {
-    await activeWorkspace.cleanup();
-  }
-});
+afterAll(
+  async () => {
+    if (activeWorkspace) {
+      await activeWorkspace.cleanup();
+    }
+  },
+  { timeout: 30_000 },
+);
 
 describe('generated projects', () => {
   GOLDEN_CASES.forEach((testCase) => {

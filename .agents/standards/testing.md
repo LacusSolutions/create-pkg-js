@@ -5,6 +5,7 @@
 - Use Bun's built-in runner: `import { describe, expect, it } from 'bun:test'`.
 - One test file per source module, named `<module>.test.ts` under `tests/`.
 - End-to-end matrix and process tests live under `tests/e2e/` with their helpers in `tests/e2e/helpers/`; see [`docs/testing.md`](../../docs/testing.md).
+- Tests run on Ubuntu, macOS, and Windows in CI; gate POSIX-only checks with an explicit platform skip and normalize paths with `node:path`.
 - Keep tests out of `src/` and out of the published package.
 
 ## Structure

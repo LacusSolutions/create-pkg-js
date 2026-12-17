@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
 import { run } from '../../src/cli';
 import { createFakeCommandRunner, createFakeIO, createFakePackageRegistry } from '../helpers/fakes';
@@ -65,7 +65,7 @@ const NO_RUNNER_MESSAGE =
 let seed: TemplateSeed;
 
 function targetFor(id: string): string {
-  return join('/work', 'invalid', id, 'demo');
+  return resolve('/work', 'invalid', id, 'demo');
 }
 
 function buildBooleanConflictCases(): InvalidCase[] {

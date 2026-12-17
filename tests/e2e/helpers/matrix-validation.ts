@@ -1,4 +1,5 @@
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
+import { resolve } from 'node:path';
 
 import { type CliDependencies, run } from '../../../src/cli';
 import { type PackageRegistry } from '../../../src/lib/npm-registry';
@@ -26,7 +27,7 @@ import {
 } from './matrix-filesystem';
 import { assertGeneratedFileSyntax } from './syntax';
 
-export const MATRIX_CWD = '/work';
+export const MATRIX_CWD = resolve('/work');
 
 /**
  * Builds deterministic CLI dependencies backed by the matrix filesystem.

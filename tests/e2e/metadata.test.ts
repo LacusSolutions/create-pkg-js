@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
 import { type CliSnapshot, runCliSnapshot } from './helpers/cli-snapshot';
 import { loadTemplateSeed, type TemplateSeed } from './helpers/matrix-filesystem';
@@ -7,11 +7,11 @@ import { loadTemplateSeed, type TemplateSeed } from './helpers/matrix-filesystem
 let seed: TemplateSeed;
 
 function targetFor(caseName: string): string {
-  return join('/work', 'metadata', caseName, 'demo');
+  return resolve('/work', 'metadata', caseName, 'demo');
 }
 
 function targetFromDirectory(parent: string, directory: string): string {
-  return join('/work', 'metadata', parent, directory);
+  return resolve('/work', 'metadata', parent, directory);
 }
 
 function packageJson(snapshot: CliSnapshot): Record<string, unknown> {

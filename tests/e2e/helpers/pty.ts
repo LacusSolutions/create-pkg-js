@@ -12,6 +12,10 @@ export interface PtyOptions {
   args: readonly string[];
   cwd: string;
   env?: NodeJS.ProcessEnv;
+  exitTimeoutMs?: number;
+  inputIdleMs?: number;
+  inputSettleTimeoutMs?: number;
+  promptTimeoutMs?: number;
   runtime?: RuntimeKind;
   steps: readonly PtyStep[];
   timeoutMs?: number;
@@ -22,6 +26,11 @@ export interface PtyResult {
   output: string;
   plainOutput: string;
 }
+
+const EXIT_MARKER = '__CREATE_JS_PKG_PTY_EXIT__';
+const EXIT_PATTERN = /__CREATE_JS_PKG_PTY_EXIT__(\d+)/g;
+const PROMPT_POLL_MS = 5;
+const DEFAULT_TIMEOUT_MS = 20_000;
 
 function quoteShell(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
@@ -35,6 +44,19 @@ function scriptArguments(shellCommand: string): string[] {
   return ['-qec', shellCommand, '/dev/null'];
 }
 
+function parseExitCode(output: string): null | number {
+  let match: null | RegExpExecArray;
+  let exitCode: null | number = null;
+
+  EXIT_PATTERN.lastIndex = 0;
+
+  while ((match = EXIT_PATTERN.exec(output)) !== null) {
+    exitCode = Number(match[1]);
+  }
+
+  return exitCode;
+}
+
 function wait(delayMs: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, delayMs);
@@ -45,7 +67,10 @@ function wait(delayMs: number): Promise<void> {
  * Runs the built CLI under a pseudo-terminal and replies to prompts in order.
  *
  * The POSIX `script` utility allocates the terminal; its window is sized first
- * so wrapped prompt text stays searchable after stripping ANSI codes.
+ * so wrapped prompt text stays searchable after stripping ANSI codes. Input
+ * chunks are separated by waiting for terminal output to settle instead of
+ * fixed inter-key delays, and a shell sentinel captures the child exit code
+ * consistently across util-linux and BSD `script`.
  *
  * @param options Process options and ordered prompt interactions.
  * @returns Exit status and terminal output.
@@ -56,18 +81,26 @@ export async function runCliInPty({
   args,
   cwd,
   env,
+  exitTimeoutMs,
+  inputIdleMs = 25,
+  inputSettleTimeoutMs = 1_000,
+  promptTimeoutMs,
   runtime = 'bun',
   steps,
-  timeoutMs = 20_000,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
 }: PtyOptions): Promise<PtyResult> {
   if (process.platform === 'win32') {
     throw new Error('Interactive PTY tests require a POSIX terminal');
   }
 
   const invocation = buildCliInvocation(runtime, args);
+  const quotedCommand = [invocation.command, ...invocation.args].map(quoteShell).join(' ');
   const shellCommand = [
     'stty cols 140 rows 50',
-    `exec ${[invocation.command, ...invocation.args].map(quoteShell).join(' ')}`,
+    quotedCommand,
+    'status=$?',
+    `printf '\\n${EXIT_MARKER}%s\\n' "$status"`,
+    'exit "$status"',
   ].join('; ');
   const child = spawn('script', scriptArguments(shellCommand), {
     cwd,
@@ -99,6 +132,7 @@ export async function runCliInPty({
   });
 
   const plain = (): string => stripVTControlCharacters(stdout);
+  const promptLimit = promptTimeoutMs ?? timeoutMs;
   let cursor = 0;
 
   const waitForPrompt = async (marker: string): Promise<void> => {
@@ -120,14 +154,41 @@ export async function runCliInPty({
         );
       }
 
-      if (Date.now() - startedAt > timeoutMs) {
+      if (Date.now() - startedAt > promptLimit) {
         child.kill('SIGKILL');
         throw new Error(
           `Timed out waiting for prompt "${marker}".\nOutput:\n${current.slice(-2000)}\nStderr:\n${stderr}`,
         );
       }
 
-      await wait(25);
+      await wait(PROMPT_POLL_MS);
+    }
+  };
+
+  const waitForOutputIdle = async (startedLength: number): Promise<void> => {
+    const startedAt = Date.now();
+    let lastLength = startedLength;
+    let lastChangeAt: null | number = null;
+
+    for (;;) {
+      if (exited) {
+        return;
+      }
+
+      if (stdout.length !== lastLength) {
+        lastLength = stdout.length;
+        lastChangeAt = Date.now();
+      }
+
+      if (lastChangeAt !== null && Date.now() - lastChangeAt >= inputIdleMs) {
+        return;
+      }
+
+      if (Date.now() - startedAt >= inputSettleTimeoutMs) {
+        return;
+      }
+
+      await wait(PROMPT_POLL_MS);
     }
   };
 
@@ -137,30 +198,40 @@ export async function runCliInPty({
     if (step.send !== undefined) {
       const chunks = typeof step.send === 'string' ? [step.send] : step.send;
 
-      for (const chunk of chunks) {
+      for (const [index, chunk] of chunks.entries()) {
+        const beforeLength = stdout.length;
+
         child.stdin.write(chunk);
-        await wait(60);
+
+        if (index < chunks.length - 1) {
+          await waitForOutputIdle(beforeLength);
+        }
       }
     }
   }
 
+  let timedOut = false;
   const exitTimer = setTimeout(() => {
     if (!exited) {
+      timedOut = true;
       child.kill('SIGKILL');
     }
-  }, timeoutMs);
+  }, exitTimeoutMs ?? timeoutMs);
 
-  const exitCode = await exitPromise;
+  const scriptExitCode = await exitPromise;
 
   clearTimeout(exitTimer);
 
-  if (!exited) {
-    throw new Error('PTY process did not exit');
+  if (timedOut) {
+    throw new Error(`PTY process did not exit in time.\nOutput:\n${plain().slice(-2000)}`);
   }
+
+  const output = stdout + stderr;
+  const exitCode = parseExitCode(plain()) ?? parseExitCode(stderr) ?? scriptExitCode;
 
   return {
     exitCode,
-    output: stdout + stderr,
+    output,
     plainOutput: plain(),
   };
 }

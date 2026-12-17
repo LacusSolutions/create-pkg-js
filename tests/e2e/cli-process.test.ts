@@ -33,18 +33,24 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readText(path)) as Record<string, unknown>;
 }
 
-beforeAll(async () => {
-  ensureBuiltBundle();
-  workspace = await mkdtemp(join(tmpdir(), 'create-js-pkg-process-'));
-  gitConfigPath = join(workspace, 'empty.gitconfig');
-  await writeFile(gitConfigPath, '');
-});
+beforeAll(
+  async () => {
+    ensureBuiltBundle();
+    workspace = await mkdtemp(join(tmpdir(), 'create-js-pkg-process-'));
+    gitConfigPath = join(workspace, 'empty.gitconfig');
+    await writeFile(gitConfigPath, '');
+  },
+  { timeout: 30_000 },
+);
 
-afterAll(async () => {
-  if (workspace) {
-    await rm(workspace, { force: true, recursive: true });
-  }
-});
+afterAll(
+  async () => {
+    if (workspace) {
+      await rm(workspace, { force: true, recursive: true });
+    }
+  },
+  { timeout: 30_000 },
+);
 
 describe('built CLI process', () => {
   RUNTIMES.forEach((runtime) => {

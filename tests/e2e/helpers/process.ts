@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export type RuntimeKind = 'bun' | 'node';
 
@@ -28,6 +28,7 @@ const HELPER_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIRECTORY = resolve(HELPER_DIRECTORY, '../../..');
 export const BUNDLE_PATH = resolve(ROOT_DIRECTORY, 'bin/index.mjs');
 export const OFFLINE_FETCH_PATH = resolve(HELPER_DIRECTORY, 'offline-fetch.mjs');
+const OFFLINE_FETCH_URL = pathToFileURL(OFFLINE_FETCH_PATH).href;
 
 let bundleBuilt = false;
 
@@ -41,7 +42,7 @@ export function ensureBuiltBundle(): void {
     return;
   }
 
-  const result = spawnSync('bun', ['run', 'build'], {
+  const result = spawnSync(runtimeExecutable('bun'), ['run', 'build'], {
     cwd: ROOT_DIRECTORY,
     encoding: 'utf8',
   });
@@ -58,6 +59,16 @@ export function ensureBuiltBundle(): void {
 }
 
 /**
+ * Resolves the runtime executable name for the current platform.
+ *
+ * @param runtime Runtime kind.
+ * @returns Executable name passed to `spawn`.
+ */
+export function runtimeExecutable(runtime: RuntimeKind): string {
+  return process.platform === 'win32' ? `${runtime}.exe` : runtime;
+}
+
+/**
  * Builds the runtime command that starts the published CLI with deterministic
  * registry responses.
  *
@@ -68,14 +79,14 @@ export function ensureBuiltBundle(): void {
 export function buildCliInvocation(runtime: RuntimeKind, args: readonly string[]): CliInvocation {
   if (runtime === 'node') {
     return {
-      args: ['--import', OFFLINE_FETCH_PATH, BUNDLE_PATH, ...args],
-      command: 'node',
+      args: ['--import', OFFLINE_FETCH_URL, BUNDLE_PATH, ...args],
+      command: runtimeExecutable('node'),
     };
   }
 
   return {
-    args: ['--preload', OFFLINE_FETCH_PATH, BUNDLE_PATH, ...args],
-    command: 'bun',
+    args: ['--preload', OFFLINE_FETCH_URL, BUNDLE_PATH, ...args],
+    command: runtimeExecutable('bun'),
   };
 }
 
@@ -99,6 +110,7 @@ export function createProcessEnvironment(
   };
 
   delete env.npm_config_user_agent;
+  delete env.NPM_CONFIG_USER_AGENT;
 
   return { ...env, ...overrides };
 }

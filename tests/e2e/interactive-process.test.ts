@@ -23,18 +23,24 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readText(path)) as Record<string, unknown>;
 }
 
-beforeAll(async () => {
-  ensureBuiltBundle();
-  workspace = await mkdtemp(join(tmpdir(), 'create-js-pkg-interactive-'));
-  gitConfigPath = join(workspace, 'empty.gitconfig');
-  await writeFile(gitConfigPath, '');
-});
+beforeAll(
+  async () => {
+    ensureBuiltBundle();
+    workspace = await mkdtemp(join(tmpdir(), 'create-js-pkg-interactive-'));
+    gitConfigPath = join(workspace, 'empty.gitconfig');
+    await writeFile(gitConfigPath, '');
+  },
+  { timeout: 30_000 },
+);
 
-afterAll(async () => {
-  if (workspace) {
-    await rm(workspace, { force: true, recursive: true });
-  }
-});
+afterAll(
+  async () => {
+    if (workspace) {
+      await rm(workspace, { force: true, recursive: true });
+    }
+  },
+  { timeout: 30_000 },
+);
 
 describe.skipIf(process.platform === 'win32')('interactive CLI process', () => {
   describe('when every prompt is answered interactively on Bun', () => {
@@ -262,6 +268,286 @@ describe.skipIf(process.platform === 'win32')('interactive CLI process', () => {
       expect(await readText(join(target, 'src/index.ts'))).toContain('sayHi');
       expect(await readText(join(target, 'tests/index.test.ts'))).toContain("from '../src/index'");
     }, 40_000);
+  });
+
+  describe('when prompt validation fails', () => {
+    it('shows errors and accepts corrected package name and author values', async () => {
+      const steps: PtyStep[] = [
+        { expect: "What's the package name?", send: ['Bad Name', '\r'] },
+        {
+          expect: 'Use a lowercase npm package name, optionally scoped as @scope/name.',
+          send: ['\x15', 'valid-name', '\r'],
+        },
+        { expect: 'Who is the author of the package?', send: ['Ada <not-an-email>', '\r'] },
+        {
+          expect: 'Enter a valid email address.',
+          send: ['\x15', 'Ada Lovelace <ada@example.com>', '\r'],
+        },
+      ];
+      const result = await runCliInPty({
+        args: [
+          'validation-demo',
+          '--no-install',
+          '--no-git',
+          '--no-typescript',
+          '--no-react',
+          '--no-eslint',
+          '--package-manager',
+          'npm',
+          '--node-test',
+          '--test-location',
+          'tests',
+          '--description',
+          'Valid project',
+          '--keywords',
+          'demo',
+        ],
+        cwd: workspace,
+        env: env(),
+        runtime: 'bun',
+        steps,
+        timeoutMs: 25_000,
+      });
+
+      expect(result.exitCode).toBe(0);
+
+      const target = join(workspace, 'validation-demo');
+      const pkg = await readJson(join(target, 'package.json'));
+
+      expect(pkg).toMatchObject({
+        name: 'valid-name',
+        description: 'Valid project',
+        keywords: ['demo'],
+        author: 'Ada Lovelace <ada@example.com>',
+      });
+      expect(existsSync(join(target, '.git'))).toBe(false);
+    }, 45_000);
+  });
+
+  describe('when the user cancels a prompt', () => {
+    it('exits with an error and writes no project', async () => {
+      const result = await runCliInPty({
+        args: ['cancel-demo'],
+        cwd: workspace,
+        env: env(),
+        runtime: 'bun',
+        steps: [{ expect: "What's the package name?", send: '\x03' }],
+        timeoutMs: 15_000,
+      });
+
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain('Operation cancelled.');
+      expect(existsSync(join(workspace, 'cancel-demo'))).toBe(false);
+    }, 30_000);
+  });
+
+  describe('when Husky is enabled without ESLint', () => {
+    it('omits lint-staged and composes Commitlint with the quality hook', async () => {
+      const steps: PtyStep[] = [
+        { expect: "What's the package name?", send: '\r' },
+        { expect: 'Initialize a Git repository?', send: '\r' },
+        { expect: 'Use Husky for Git hooks?', send: 'y\r' },
+        {
+          expect: 'Which Git hook scripts should be configured?',
+          send: [' ', ARROW_DOWN, ' ', '\r'],
+        },
+        { expect: 'Set up automated releases with Semantic Release?', send: '\r' },
+      ];
+      const result = await runCliInPty({
+        args: [
+          'husky-demo',
+          '--no-install',
+          '--package-manager',
+          'npm',
+          '--no-typescript',
+          '--no-react',
+          '--no-eslint',
+          '--node-test',
+          '--test-location',
+          'tests',
+          '--description',
+          'Husky test',
+          '--keywords',
+          'demo',
+          '--author',
+          'Demo Author',
+        ],
+        cwd: workspace,
+        env: env(),
+        runtime: 'bun',
+        steps,
+        timeoutMs: 25_000,
+      });
+
+      expect(result.exitCode).toBe(0);
+      expect(result.plainOutput).not.toContain('Lint staged files with lint-staged');
+
+      const target = join(workspace, 'husky-demo');
+      const pkg = await readJson(join(target, 'package.json'));
+
+      expect(pkg).toMatchObject({
+        scripts: { prepare: 'husky' },
+        devDependencies: {
+          '@commitlint/cli': '^21.3.0',
+          'husky': '^9.1.7',
+        },
+      });
+      expect(pkg.devDependencies).not.toHaveProperty('lint-staged');
+      expect(await readText(join(target, '.husky/pre-commit'))).toBe(
+        'echo "No pre-commit hook defined. Skipping..."\n',
+      );
+      expect(await readText(join(target, '.husky/commit-msg'))).toBe(
+        'npx commitlint --edit "$1"\n',
+      );
+      expect(await readText(join(target, '.husky/pre-push'))).toBe('npm run test\n');
+      expect(await readText(join(target, '.commitlintrc'))).toContain(
+        '@commitlint/config-conventional',
+      );
+      expect(existsSync(join(target, '.git'))).toBe(true);
+    }, 45_000);
+  });
+
+  describe('when a taken package name is kept private', () => {
+    it('marks the generated package private', async () => {
+      const steps: PtyStep[] = [
+        { expect: "What's the package name?", send: '\r' },
+        { expect: 'How do you want to proceed?', send: '\r' },
+      ];
+      const result = await runCliInPty({
+        args: [
+          'keep-private/taken-name',
+          '--no-install',
+          '--no-git',
+          '--package-manager',
+          'npm',
+          '--no-typescript',
+          '--no-react',
+          '--no-eslint',
+          '--node-test',
+          '--test-location',
+          'tests',
+          '--description',
+          'Private test',
+          '--keywords',
+          'demo',
+          '--author',
+          'Demo Author',
+        ],
+        cwd: workspace,
+        env: env(),
+        runtime: 'bun',
+        steps,
+        timeoutMs: 25_000,
+      });
+
+      expect(result.exitCode).toBe(0);
+
+      const target = join(workspace, 'keep-private/taken-name');
+      const pkg = await readJson(join(target, 'package.json'));
+
+      expect(pkg).toMatchObject({ name: 'taken-name', private: true });
+      expect(existsSync(join(target, '.git'))).toBe(false);
+    }, 45_000);
+
+    it('rejects Semantic Release for the private package', async () => {
+      const steps: PtyStep[] = [
+        { expect: "What's the package name?", send: '\r' },
+        { expect: 'How do you want to proceed?', send: '\r' },
+        { expect: 'Initialize a Git repository?', send: '\r' },
+        { expect: 'Use Husky for Git hooks?', send: '\r' },
+      ];
+      const result = await runCliInPty({
+        args: [
+          'keep-private-semantic/taken-name',
+          '--no-install',
+          '--package-manager',
+          'npm',
+          '--no-typescript',
+          '--no-react',
+          '--no-eslint',
+          '--node-test',
+          '--test-location',
+          'tests',
+          '--semantic-release',
+          '--description',
+          'Private test',
+          '--keywords',
+          'demo',
+          '--author',
+          'Demo Author',
+        ],
+        cwd: workspace,
+        env: env(),
+        runtime: 'bun',
+        steps,
+        timeoutMs: 25_000,
+      });
+
+      expect(result.exitCode).toBe(1);
+      expect(result.plainOutput).toContain(
+        'Semantic Release requires a publishable package; "taken-name" is marked private',
+      );
+      expect(existsSync(join(workspace, 'keep-private-semantic/taken-name'))).toBe(false);
+    }, 45_000);
+  });
+
+  describe('when every prompt is answered interactively on Node.js', () => {
+    it('scaffolds a JavaScript Vitest ESLint project with Git and install declined', async () => {
+      const steps: PtyStep[] = [
+        { expect: "What's the package name?", send: '\r' },
+        { expect: 'Use TypeScript?', send: '\r' },
+        { expect: 'Use React?', send: '\r' },
+        { expect: 'Use ESLint?', send: 'y\r' },
+        { expect: 'Which ESLint config?', send: [ARROW_DOWN, ARROW_DOWN, '\r'] },
+        { expect: 'Which package manager should the project use?', send: '\r' },
+        { expect: 'Which test runner should the project use?', send: [ARROW_DOWN, '\r'] },
+        { expect: 'Where should tests be placed?', send: '\r' },
+        { expect: 'Initialize a Git repository?', send: 'n\r' },
+        { expect: 'Provide a description for the package.', send: '\r' },
+        {
+          expect: 'Define keywords for the package, separated by commas.',
+          send: ['node, demo', '\r'],
+        },
+        { expect: 'Who is the author of the package?', send: ['Grace Hopper', '\r'] },
+        { expect: 'Install dependencies now?', send: 'n\r' },
+      ];
+      const result = await runCliInPty({
+        args: ['node-full-demo'],
+        cwd: workspace,
+        env: env(),
+        runtime: 'node',
+        steps,
+        timeoutMs: 30_000,
+      });
+
+      expect(result.exitCode).toBe(0);
+      expect(result.plainOutput).toMatch(/Runtime:\s+Node\.js /);
+
+      const target = join(workspace, 'node-full-demo');
+      const pkg = await readJson(join(target, 'package.json'));
+
+      expect(pkg).toMatchObject({
+        name: 'node-full-demo',
+        description: 'A JavaScript package.',
+        keywords: ['node', 'demo'],
+        author: 'Grace Hopper',
+        scripts: {
+          'lint': 'eslint',
+          'lint:fix': 'eslint --fix',
+          'test': 'vitest run',
+          'test:watch': 'vitest',
+          'test:coverage': 'vitest run --coverage',
+        },
+      });
+      expect(await readText(join(target, 'eslint.config.mjs'))).toContain(
+        'anyConfig.sharedNodeAndBrowser({',
+      );
+      expect(await readText(join(target, 'src/index.js'))).toContain('sayHi');
+      expect(await readText(join(target, 'tests/index.test.js'))).toContain("from 'vitest'");
+      expect(existsSync(join(target, '.git'))).toBe(false);
+      expect(existsSync(join(target, 'node_modules'))).toBe(false);
+      expect(result.plainOutput).toContain('npm install');
+    }, 45_000);
   });
 
   describe('when the interactive flow is run without a terminal', () => {
