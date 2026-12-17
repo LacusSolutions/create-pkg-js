@@ -52,6 +52,22 @@ describe('createArgumentParser', () => {
 
       expect(parser.parse(OPTIONS, ['demo']).args).toEqual(['demo']);
     });
+
+    it('keeps the positional after dashed boolean flags', () => {
+      const parser = createArgumentParser('create-js-pkg');
+      const parsed = parser.parse(
+        [
+          { description: 'Node test', long: '--node-test' },
+          { description: 'Skip Node test', long: '--no-node-test' },
+          { description: 'Dry run', long: '--dry-run' },
+        ],
+        ['--node-test', '--dry-run', 'demo'],
+      );
+
+      expect(parsed.args).toEqual(['demo']);
+      expect(parsed.options.nodeTest).toBe(true);
+      expect(parsed.options.dryRun).toBe(true);
+    });
   });
 
   describe('when arguments follow the separator', () => {

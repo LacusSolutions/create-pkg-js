@@ -168,6 +168,17 @@ describe('parseArgs', () => {
     });
   });
 
+  describe('when options precede the target directory', () => {
+    it('keeps the positional target after dashed boolean flags', () => {
+      expect(parseArgs(['--node-test', '--semantic-release', '--dry-run', 'demo'])).toMatchObject({
+        directory: 'demo',
+        dryRun: true,
+        nodeTest: true,
+        semanticRelease: true,
+      });
+    });
+  });
+
   describe('when an unknown argument is given', () => {
     it('throws an error naming the argument', () => {
       expect(() => parseArgs(['--verbose'])).toThrow('Unknown argument: --verbose');
