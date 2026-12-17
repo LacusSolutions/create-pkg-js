@@ -11,10 +11,23 @@ bun run test:ci   # No coverage, used by the gate and CI
 
 ## Layout
 
-One test file per source module, under `tests/`, named `<module>.test.ts`:
+One test file per source module, under `tests/`, named `<module>.test.ts`, plus the end-to-end suite under `tests/e2e/`:
 
 ```text
 tests/
+├── e2e/
+│   ├── helpers/
+│   │   ├── combinations.ts
+│   │   ├── expectations.ts
+│   │   ├── matrix-filesystem.ts
+│   │   ├── matrix-validation.ts
+│   │   ├── matrix-worker.ts
+│   │   ├── offline-fetch.mjs
+│   │   ├── process.ts
+│   │   └── pty.ts
+│   ├── cli-process.test.ts
+│   ├── feature-matrix.test.ts
+│   └── interactive-process.test.ts
 ├── helpers/
 │   └── fakes.ts
 ├── lib/
@@ -48,6 +61,16 @@ tests/
 ```
 
 Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` provides `createFakeIO`, `createFakeFileSystem`, and `createFakeCommandRunner`; prefer them over mocking modules.
+
+## End-to-end suite
+
+`tests/e2e/` exercises the full CLI from feature flags to interactive prompts:
+
+- `feature-matrix.test.ts` enumerates every valid feature combination (19,110 selections across TypeScript, React versions, ESLint presets, test runners and placements, Git, Husky hook presets, Semantic Release, and package managers). Each case runs twice through `run()` with the real templates loaded into an isolated in-memory filesystem — once with CLI flags and `--yes`, once with fully interactive prompt answers — and asserts the generated project matches the independent feature rules and that both modes produce identical files, commands, and output. Worker threads shard the matrix by package manager; the test can take tens of seconds but avoids spawning a process per combination.
+- `cli-process.test.ts` builds `bin/index.mjs` once and spawns the published bundle with both Node.js and Bun. It verifies help, rich combinations with real `git init`, runtime defaults, Bun relaunch when launched through `bunx` on Node.js, dry-run, install commands through PATH shims, and error paths. A preload module stubs the npm registry so tests never depend on the network, and global Git configuration is isolated to a temporary empty file.
+- `interactive-process.test.ts` drives the real prompts through a POSIX pseudo-terminal (`script`) with keyboard input for confirms, selects, multiselects, text editing, and package-name retries. It covers fully interactive runs on Bun, partially pre-answered runs on Node.js, taken-name rename flows, and non-interactive rejection. This file is skipped on Windows, where `script` is unavailable.
+
+The matrix uses the project's own adapter boundary (`run()` with injected filesystem, commands, and terminal I/O) so exhaustive coverage stays fast; the process tests cover binary bootstrap, real filesystem and process effects, and terminal behavior on both runtimes.
 
 ## Structure
 
