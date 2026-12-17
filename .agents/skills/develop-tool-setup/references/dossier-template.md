@@ -2,9 +2,11 @@
 
 - **Slug:** `<slug>`
 - **Status:** `designed` | `implemented` | `blocked`
-- **Kind:** language | linter | formatter | git-hook | framework | build | test | docs | other
-- **Requires:** `<slug>` / none
-- **Conflicts with:** `<slug>` / none
+- **Kind:** language | linter | formatter | git-hook | framework | build | test | versioning | docs | other
+- **Category:** `<category-id>` / none (standalone add-on)
+- **Parent group or category:** `<id>` / none
+- **Requires (features or capabilities):** `<id>` / none
+- **Conflicts with:** `<id>` / none
 - **Last verified:** YYYY-MM-DD
 
 ## Purpose
@@ -15,13 +17,22 @@ What the user gets when selecting this setup, and what is deliberately out of sc
 
 Official documentation links, exact package versions checked, and any compatibility constraints.
 
+## Category and selection
+
+- **Category metadata (if new):** id, label, description, required/optional, parent group, ordered members.
+- **Mutual exclusion:** which members share the category and in what display order.
+- **Activation and requirements:** what enables this feature, required features/capabilities, whether requirements auto-enable or reject, and conflicts.
+- **Defaults:** default member, including context-derived defaults and `--yes` behavior.
+- **CLI mapping:** flags for category selection and non-TTY behavior.
+- **Replacement behavior:** base files or scripts this feature replaces, if any.
+
 ## Prompts
 
 | Id  | Type | Message | Options / default | Shown when | `--yes` value | Flag |
 | --- | ---- | ------- | ----------------- | ---------- | ------------- | ---- |
 |     |      |         |                   |            |               |      |
 
-Note which answers are derived from context instead of asked, and why.
+Note which answers are derived from context instead of asked, and why. Category selection prompts are separate from feature follow-up prompts.
 
 ## Package changes
 
@@ -59,7 +70,7 @@ State the merge behavior and the error when a contribution conflicts.
 
 ## Relations and ordering
 
-Requires, implications, conflicts, prompt order, and configuration derived from other feature answers.
+Explicit feature or capability requirements (not category IDs), implications, conflicts, prompt order, category/group prompt order, and configuration derived from other feature answers.
 
 ## Commands and post-install
 
@@ -67,9 +78,10 @@ Scripts, hooks, prepare steps, and any command ordering. Describe behavior when 
 
 ## Edge cases
 
+- Category activation, singleton auto-selection, and requirement resolution:
 - `--yes`, explicit flags, and non-TTY:
 - Dependencies not installed:
-- Git declined or unavailable:
+- Git declined or unavailable (including hooks and versioning setups):
 - Module system and package manager differences:
 - Conflicting or missing features:
 
