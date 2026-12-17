@@ -1,6 +1,7 @@
 import { basename, resolve } from 'node:path';
 
 import { type SupportedPackageManager } from '../package-manager';
+import { type FeatureSelections } from './features/types';
 
 export const DEFAULT_DESCRIPTION = 'A JavaScript package.';
 export const DEFAULT_LICENSE = 'MIT';
@@ -9,6 +10,7 @@ export const DEFAULT_TEMPLATE = 'vanilla-js';
 export interface PackageConfig {
   author: string;
   description: string;
+  features?: FeatureSelections;
   git: boolean;
   install: boolean;
   keywords: string[];

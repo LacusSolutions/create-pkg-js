@@ -1,4 +1,4 @@
-import { confirm, isCancel, select, text } from '@clack/prompts';
+import { confirm, isCancel, multiselect, select, text } from '@clack/prompts';
 
 export interface PromptChoice<T extends string> {
   description?: string;
@@ -14,6 +14,12 @@ export interface PromptConfirmOptions {
 export interface PromptSelectOptions<T extends string> {
   choices: ReadonlyArray<PromptChoice<T>>;
   default?: T;
+  message: string;
+}
+
+export interface PromptMultiSelectOptions<T extends string> {
+  choices: ReadonlyArray<PromptChoice<T>>;
+  default?: readonly T[];
   message: string;
 }
 
@@ -35,6 +41,10 @@ export interface Prompter {
    */
   confirm: (options: PromptConfirmOptions) => Promise<boolean>;
   /**
+   * Asks the user to choose zero or more values from a list.
+   */
+  multiselect: <T extends string>(options: PromptMultiSelectOptions<T>) => Promise<T[]>;
+  /**
    * Asks the user to choose one value from a list.
    */
   select: <T extends string>(options: PromptSelectOptions<T>) => Promise<T>;
@@ -48,12 +58,14 @@ export interface Prompter {
  * The select options accepted by the clack prompt, derived from its signature.
  */
 type SelectChoices<T extends string> = Parameters<typeof select<T>>[0]['options'];
+type MultiSelectChoices<T extends string> = Parameters<typeof multiselect<T>>[0]['options'];
 
 /**
  * Clack prompt functions, injectable for testing.
  */
 export interface ClackPromptFunctions {
   confirm: typeof confirm;
+  multiselect: typeof multiselect;
   select: typeof select;
   text: typeof text;
 }
@@ -82,10 +94,12 @@ function unwrapPrompt<T>(answer: symbol | T): Exclude<T, symbol> {
 export function createClackPrompter(prompts: Partial<ClackPromptFunctions> = {}): Prompter {
   const {
     confirm: confirmPrompt,
+    multiselect: multiselectPrompt,
     select: selectPrompt,
     text: textPrompt,
   } = {
     confirm,
+    multiselect,
     select,
     text,
     ...prompts,
@@ -106,6 +120,19 @@ export function createClackPrompter(prompts: Partial<ClackPromptFunctions> = {})
             label: choice.name,
             value: choice.value,
           })) as SelectChoices<T>,
+        }),
+      ),
+    multiselect: async <T extends string>(options: PromptMultiSelectOptions<T>): Promise<T[]> =>
+      unwrapPrompt(
+        await multiselectPrompt<T>({
+          initialValues: options.default,
+          message: options.message,
+          options: options.choices.map((choice) => ({
+            hint: choice.description,
+            label: choice.name,
+            value: choice.value,
+          })) as unknown as MultiSelectChoices<T>,
+          required: false,
         }),
       ),
     text: async (options): Promise<string> => {

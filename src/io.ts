@@ -1,5 +1,6 @@
 import {
   type PromptConfirmOptions,
+  type PromptMultiSelectOptions,
   type PromptSelectOptions,
   type PromptTextOptions,
 } from './lib/prompts';
@@ -7,6 +8,7 @@ import {
 export type {
   PromptChoice,
   PromptConfirmOptions,
+  PromptMultiSelectOptions,
   PromptSelectOptions,
   PromptTextOptions,
 } from './lib/prompts';
@@ -27,6 +29,10 @@ export interface CliIO {
    * Asks the user to confirm or deny a statement.
    */
   promptConfirm: (options: PromptConfirmOptions) => Promise<boolean>;
+  /**
+   * Asks the user to choose zero or more values from a list.
+   */
+  promptMultiSelect: <T extends string>(options: PromptMultiSelectOptions<T>) => Promise<T[]>;
   /**
    * Asks the user to choose one value from a list.
    */

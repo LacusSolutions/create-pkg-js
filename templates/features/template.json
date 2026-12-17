@@ -1,0 +1,236 @@
+{
+  "description": "Composable tool feature assets",
+  "files": [
+    {
+      "render": false,
+      "source": "build/rollup.react.js.tmpl",
+      "target": "build/rollup.react.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "build/rollup.typescript.js.tmpl",
+      "target": "build/rollup.typescript.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "commitlint/commitlintrc",
+      "target": "commitlint/commitlintrc"
+    },
+    {
+      "render": false,
+      "source": "eslint/eslint.config.mjs.tmpl",
+      "target": "eslint/eslint.config.mjs.tmpl"
+    },
+    {
+      "render": false,
+      "source": "husky/readme-section.md.tmpl",
+      "target": "husky/readme-section.md.tmpl"
+    },
+    {
+      "render": false,
+      "source": "react/readme-usage.md.tmpl",
+      "target": "react/readme-usage.md.tmpl"
+    },
+    {
+      "render": false,
+      "source": "react/src/index.automatic.jsx",
+      "target": "react/src/index.automatic.jsx"
+    },
+    {
+      "render": false,
+      "source": "react/src/index.automatic.tsx",
+      "target": "react/src/index.automatic.tsx"
+    },
+    {
+      "render": false,
+      "source": "react/src/index.classic.jsx",
+      "target": "react/src/index.classic.jsx"
+    },
+    {
+      "render": false,
+      "source": "react/src/index.classic.tsx",
+      "target": "react/src/index.classic.tsx"
+    },
+    {
+      "render": false,
+      "source": "readme/usage-vanilla.md.tmpl",
+      "target": "readme/usage-vanilla.md.tmpl"
+    },
+    {
+      "render": false,
+      "source": "semantic-release/readme-section.md",
+      "target": "semantic-release/readme-section.md"
+    },
+    {
+      "render": false,
+      "source": "semantic-release/release.yml.tmpl",
+      "target": "semantic-release/release.yml.tmpl"
+    },
+    {
+      "render": false,
+      "source": "semantic-release/releaserc",
+      "target": "semantic-release/releaserc"
+    },
+    {
+      "render": false,
+      "source": "test-runners/bun-test/bunfig.toml",
+      "target": "test-runners/bun-test/bunfig.toml"
+    },
+    {
+      "render": false,
+      "source": "test-runners/bun-test/react-automatic.jsx.tmpl",
+      "target": "test-runners/bun-test/react-automatic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/bun-test/react-automatic.tsx.tmpl",
+      "target": "test-runners/bun-test/react-automatic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/bun-test/react-classic.jsx.tmpl",
+      "target": "test-runners/bun-test/react-classic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/bun-test/react-classic.tsx.tmpl",
+      "target": "test-runners/bun-test/react-classic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/bun-test/vanilla.js.tmpl",
+      "target": "test-runners/bun-test/vanilla.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/bun-test/vanilla.ts.tmpl",
+      "target": "test-runners/bun-test/vanilla.ts.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/jest.node-ts.js",
+      "target": "test-runners/jest/jest.node-ts.js"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/jest.node.js",
+      "target": "test-runners/jest/jest.node.js"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/jest.react-ts.js",
+      "target": "test-runners/jest/jest.react-ts.js"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/jest.react.js.tmpl",
+      "target": "test-runners/jest/jest.react.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/react-automatic.jsx.tmpl",
+      "target": "test-runners/jest/react-automatic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/react-automatic.tsx.tmpl",
+      "target": "test-runners/jest/react-automatic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/react-classic.jsx.tmpl",
+      "target": "test-runners/jest/react-classic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/react-classic.tsx.tmpl",
+      "target": "test-runners/jest/react-classic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/vanilla.js.tmpl",
+      "target": "test-runners/jest/vanilla.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/jest/vanilla.ts.tmpl",
+      "target": "test-runners/jest/vanilla.ts.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/node-test/react-automatic.jsx.tmpl",
+      "target": "test-runners/node-test/react-automatic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/node-test/react-automatic.tsx.tmpl",
+      "target": "test-runners/node-test/react-automatic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/node-test/react-classic.jsx.tmpl",
+      "target": "test-runners/node-test/react-classic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/node-test/react-classic.tsx.tmpl",
+      "target": "test-runners/node-test/react-classic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/node-test/vanilla.js.tmpl",
+      "target": "test-runners/node-test/vanilla.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/node-test/vanilla.ts.tmpl",
+      "target": "test-runners/node-test/vanilla.ts.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/vitest/react-automatic.jsx.tmpl",
+      "target": "test-runners/vitest/react-automatic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/vitest/react-automatic.tsx.tmpl",
+      "target": "test-runners/vitest/react-automatic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/vitest/react-classic.jsx.tmpl",
+      "target": "test-runners/vitest/react-classic.jsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/vitest/react-classic.tsx.tmpl",
+      "target": "test-runners/vitest/react-classic.tsx.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/vitest/vanilla.js.tmpl",
+      "target": "test-runners/vitest/vanilla.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/vitest/vanilla.ts.tmpl",
+      "target": "test-runners/vitest/vanilla.ts.tmpl"
+    },
+    {
+      "render": false,
+      "source": "test-runners/vitest/vitest.config.js.tmpl",
+      "target": "test-runners/vitest/vitest.config.js.tmpl"
+    },
+    {
+      "render": false,
+      "source": "typescript/src/index.ts",
+      "target": "typescript/src/index.ts"
+    },
+    {
+      "render": false,
+      "source": "typescript/tsconfig.json",
+      "target": "typescript/tsconfig.json"
+    }
+  ],
+  "name": "features"
+}

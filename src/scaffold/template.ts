@@ -135,3 +135,20 @@ export async function loadTemplate(
 
   return { description: manifest.description, files, name: manifest.name };
 }
+
+/**
+ * Loads the shared feature template assets keyed by their relative template
+ * path.
+ *
+ * @param rootDirectory Directory that contains templates.
+ * @param fileSystem Filesystem adapter.
+ * @returns Feature template contents keyed by path.
+ */
+export async function loadFeatureTemplates(
+  rootDirectory: string,
+  fileSystem: FileSystem,
+): Promise<Record<string, string>> {
+  const template = await loadTemplate(rootDirectory, 'features', fileSystem);
+
+  return Object.fromEntries(template.files.map((file) => [file.target, file.contents]));
+}

@@ -173,8 +173,11 @@ describe('run', () => {
         expect(packageJson.keywords).toBeUndefined();
         expect(packageJson.license).toBe('MIT');
         expect(packageJson.scripts).toEqual({
-          build: 'rollup --config',
-          test: 'bun test',
+          'build': 'rollup --config',
+          'prepack': 'bun run build',
+          'test': 'bun test',
+          'test:coverage': 'bun test --coverage --coverage-reporter=text --coverage-reporter=lcov',
+          'test:watch': 'bun test --watch',
         });
         expect(await readGenerated(cwd, 'demo/src/index.js')).toContain('sayHi');
         expect(await readGenerated(cwd, 'demo/LICENSE')).toContain('Copyright (c) 2026 demo');
@@ -186,7 +189,7 @@ describe('run', () => {
         expect(output).toContain('Created demo');
         expect(output).toContain('bun install');
         expect(output).toContain('bun run build');
-        expect(output).toContain('bun test');
+        expect(output).toContain('bun run test');
         expect(commands.calls).toEqual([]);
         expect(io.promptMessages).toEqual([]);
       });
@@ -295,7 +298,7 @@ describe('run', () => {
         const packageJson = JSON.parse(await readGenerated(cwd, 'demo/package.json'));
 
         expect(packageJson.scripts.test).toBe('node --test');
-        expect(plainOutput(io.output)).toContain('node --test');
+        expect(plainOutput(io.output)).toContain('npm run test');
       });
     });
   });
@@ -323,9 +326,9 @@ describe('run', () => {
     it('prompts for the remaining values and applies them', async () => {
       await withTempDirectory(async (cwd) => {
         const io = createFakeIO({
-          confirmAnswers: [false, true],
+          confirmAnswers: [false, false, false, true, false, false, false],
           isInteractive: true,
-          selectAnswers: ['pnpm'],
+          selectAnswers: ['pnpm', 'node-test', 'tests'],
           textAnswers: ['demo', 'A demo package.', 'cli, scaffold', 'Ada Lovelace'],
         });
         const commands = createFakeCommandRunner();
@@ -336,12 +339,19 @@ describe('run', () => {
 
         expect(io.promptMessages).toEqual([
           "What's the *package name*?",
+          'Use *TypeScript*?',
+          'Use *React*?',
+          'Use *ESLint*?',
+          'Which *package manager* should the project use?',
+          'Which *test runner* should the project use?',
+          'Where should *tests* be placed?',
+          'Initialize a *Git repository*?',
+          'Use *Husky* for Git hooks?',
+          'Set up automated releases with *Semantic Release*?',
           'Provide a *description* for the package.',
           '(optional) Define *keywords* for the package, separated by commas.',
           '(optional) Who is the *author* of the package?',
-          'Which *package manager* should the project use?',
           'Install *dependencies* now?',
-          'Initialize a *Git repository*?',
         ]);
         expect(packageJson.description).toBe('A demo package.');
         expect(packageJson.keywords).toEqual(['cli', 'scaffold']);
@@ -429,6 +439,114 @@ describe('run', () => {
           run(['--yes', '--no-install', '--no-git'], io, createDependencies(cwd)),
         ).rejects.toThrow('Target directory is not empty');
         expect(io.promptMessages).toEqual([]);
+      });
+    });
+  });
+
+  describe('when tooling features are selected', () => {
+    it('generates a TypeScript React Vitest ESLint package', async () => {
+      await withTempDirectory(async (cwd) => {
+        const io = createFakeIO();
+        const commands = createFakeCommandRunner();
+
+        await run(
+          [
+            'demo',
+            '--yes',
+            '--no-install',
+            '--no-git',
+            '--typescript',
+            '--react',
+            '--react-min-version',
+            '16.8',
+            '--eslint',
+            '--package-manager',
+            'npm',
+            '--vitest',
+            '--test-location',
+            'colocated',
+          ],
+          io,
+          createDependencies(cwd, { commands }),
+        );
+
+        const packageJson = JSON.parse(await readGenerated(cwd, 'demo/package.json'));
+        const output = plainOutput(io.output);
+
+        expect(await readGenerated(cwd, 'demo/src/index.tsx')).toContain('React.ReactElement');
+        expect(await readGenerated(cwd, 'demo/src/index.test.tsx')).toContain("from './index'");
+        expect(JSON.parse(await readGenerated(cwd, 'demo/tsconfig.json')).compilerOptions.jsx).toBe(
+          'react',
+        );
+        expect(await readGenerated(cwd, 'demo/eslint.config.mjs')).toContain('anyConfig.react()');
+        expect(await readGenerated(cwd, 'demo/vitest.config.js')).toContain("runtime: 'classic'");
+        expect(packageJson.scripts.test).toBe('vitest run');
+        expect(packageJson.devDependencies.vitest).toBe('^5.1.2');
+        expect(packageJson.peerDependencies.react).toContain('^16.8.0');
+        expect(await readGenerated(cwd, 'demo/README.md')).toContain('## Requirements');
+        expect(output).toContain('npm run type-check');
+        expect(output).toContain('npm run lint');
+        expect(commands.calls).toEqual([]);
+      });
+    });
+
+    it('generates shared Husky hooks and a Semantic Release workflow', async () => {
+      await withTempDirectory(async (cwd) => {
+        const io = createFakeIO();
+        const commands = createFakeCommandRunner();
+
+        await run(
+          [
+            'demo',
+            '--yes',
+            '--no-install',
+            '--package-manager',
+            'pnpm',
+            '--husky',
+            '--husky-hooks',
+            'quality,commitlint',
+            '--semantic-release',
+          ],
+          io,
+          createDependencies(cwd, { commands }),
+        );
+
+        const packageJson = JSON.parse(await readGenerated(cwd, 'demo/package.json'));
+
+        expect(packageJson.scripts.prepare).toBe('husky');
+        expect(packageJson.devDependencies.husky).toBe('^9.1.7');
+        expect(await readGenerated(cwd, 'demo/.husky/pre-push')).toContain('pnpm run test');
+        expect(await readGenerated(cwd, 'demo/.husky/commit-msg')).toContain(
+          'pnpm exec commitlint',
+        );
+        expect(await readGenerated(cwd, 'demo/.github/workflows/release.yml')).toContain(
+          'npm install -g pnpm@11',
+        );
+        expect(await readGenerated(cwd, 'demo/README.md')).toContain('## Releasing');
+        expect(commands.calls).toEqual([
+          { args: ['init'], command: 'git', cwd: resolve(cwd, 'demo') },
+        ]);
+      });
+    });
+
+    it('lists feature files in dry-run without writing or spawning', async () => {
+      await withTempDirectory(async (cwd) => {
+        const io = createFakeIO();
+        const commands = createFakeCommandRunner();
+
+        await run(
+          ['demo', '--yes', '--no-install', '--no-git', '--typescript', '--eslint', '--dry-run'],
+          io,
+          createDependencies(cwd, { commands }),
+        );
+
+        const output = plainOutput(io.output);
+
+        expect(output).toContain('src/index.ts');
+        expect(output).toContain('tsconfig.json');
+        expect(output).toContain('eslint.config.mjs');
+        expect(existsSync(join(cwd, 'demo'))).toBe(false);
+        expect(commands.calls).toEqual([]);
       });
     });
   });

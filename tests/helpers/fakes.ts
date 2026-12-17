@@ -1,4 +1,4 @@
-import { type CliIO, type PromptSelectOptions } from '../../src/io';
+import { type CliIO, type PromptMultiSelectOptions, type PromptSelectOptions } from '../../src/io';
 import { type Colors } from '../../src/lib/colors';
 import { type CommandRunner } from '../../src/lib/commands';
 import { type FileSystem } from '../../src/lib/filesystem';
@@ -20,6 +20,7 @@ export function createFakeColors(): Colors {
 }
 
 export interface FakeIO extends CliIO {
+  multiSelectOptions: Array<PromptMultiSelectOptions<string>>;
   output: string[];
   promptMessages: string[];
   selectOptions: Array<PromptSelectOptions<string>>;
@@ -29,6 +30,7 @@ export interface FakeIO extends CliIO {
 export interface FakeIOOptions {
   confirmAnswers?: boolean[];
   isInteractive?: boolean;
+  multiSelectAnswers?: string[][];
   selectAnswers?: string[];
   textAnswers?: string[];
 }
@@ -42,9 +44,11 @@ export interface FakeIOOptions {
 export function createFakeIO({
   confirmAnswers = [],
   isInteractive = false,
+  multiSelectAnswers = [],
   selectAnswers = [],
   textAnswers = [],
 }: FakeIOOptions = {}): FakeIO {
+  const multiSelectOptions: Array<PromptMultiSelectOptions<string>> = [];
   const output: string[] = [];
   const promptMessages: string[] = [];
   const selectOptions: Array<PromptSelectOptions<string>> = [];
@@ -52,6 +56,7 @@ export function createFakeIO({
 
   return {
     isInteractive,
+    multiSelectOptions,
     output,
     promptMessages,
     selectOptions,
@@ -63,6 +68,18 @@ export function createFakeIO({
       promptMessages.push(options.message);
 
       return Promise.resolve(confirmAnswers.shift() ?? options.default ?? true);
+    },
+    promptMultiSelect: <T extends string>(options: PromptMultiSelectOptions<T>): Promise<T[]> => {
+      promptMessages.push(options.message);
+      multiSelectOptions.push(options);
+
+      const answer = multiSelectAnswers.shift();
+
+      if (answer !== undefined) {
+        return Promise.resolve(answer as T[]);
+      }
+
+      return Promise.resolve([...(options.default ?? [])] as T[]);
     },
     promptSelect: <T extends string>(options: PromptSelectOptions<T>): Promise<T> => {
       promptMessages.push(options.message);

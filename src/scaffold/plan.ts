@@ -1,4 +1,9 @@
 import { type PackageConfig } from './config';
+import {
+  composeFeatureFiles,
+  DEFAULT_VANILLA_USAGE,
+  type FeatureTemplateMap,
+} from './features/compose';
 import { isSafeRelativePath } from './paths';
 import { renderTemplate } from './render';
 import { type LoadedTemplate } from './template';
@@ -28,9 +33,14 @@ export interface ScaffoldPlan {
  *
  * @param config Resolved package configuration.
  * @param template Loaded template.
+ * @param featureTemplates Feature template contents keyed by path.
  * @returns The complete scaffold plan.
  */
-export function buildScaffoldPlan(config: PackageConfig, template: LoadedTemplate): ScaffoldPlan {
+export function buildScaffoldPlan(
+  config: PackageConfig,
+  template: LoadedTemplate,
+  featureTemplates: FeatureTemplateMap = {},
+): ScaffoldPlan {
   const values: Record<string, string> = {
     author: config.author,
     copyrightHolder: config.author || config.packageName,
@@ -41,20 +51,26 @@ export function buildScaffoldPlan(config: PackageConfig, template: LoadedTemplat
     packageManager: config.packageManager,
     packageName: config.packageName,
     privateProperty: config.private ? '  "private": true,\n' : '',
+    requirementsBlock: '- Node.js 20.17 or newer, or Bun 1.1 or newer.',
+    scriptsBlock: `${config.packageManager} run build # bundle src/index.js into dist/\n${config.testCommand} # run the tests`,
+    sectionsBlock: '',
     testCommand: config.testCommand,
+    usageBlock: renderTemplate(DEFAULT_VANILLA_USAGE, { packageName: config.packageName }),
     year: config.year,
   };
 
-  const files = template.files.map((file) => {
-    if (!isSafeRelativePath(file.target)) {
-      throw new Error(`Unsafe template target: ${file.target}`);
-    }
+  const files = config.features
+    ? composeFeatureFiles(config, template, featureTemplates)
+    : template.files.map((file) => {
+        if (!isSafeRelativePath(file.target)) {
+          throw new Error(`Unsafe template target: ${file.target}`);
+        }
 
-    return {
-      contents: file.render ? renderTemplate(file.contents, values) : file.contents,
-      path: file.target,
-    };
-  });
+        return {
+          contents: file.render ? renderTemplate(file.contents, values) : file.contents,
+          path: file.target,
+        };
+      });
 
   const commands: PlannedCommand[] = [];
 

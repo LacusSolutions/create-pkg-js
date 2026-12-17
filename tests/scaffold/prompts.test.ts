@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 import { type CliOptions } from '../../src/args';
 import { type PackageConfig } from '../../src/scaffold/config';
+import { resolveTestScripts } from '../../src/scaffold/features/test-runners';
+import { createDefaultFeatures, type FeatureSelections } from '../../src/scaffold/features/types';
 import { collectPackageConfig } from '../../src/scaffold/prompts';
 import { createFakeColors, createFakeIO, createFakePackageRegistry } from '../helpers/fakes';
 
@@ -16,7 +18,18 @@ function createOptions(overrides: Partial<CliOptions> = {}): CliOptions {
   return { dryRun: false, help: false, yes: false, ...overrides };
 }
 
-function expectedConfig(overrides: Partial<PackageConfig> = {}): PackageConfig {
+type ExpectedOverrides = {
+  features?: Partial<FeatureSelections>;
+} & Omit<Partial<PackageConfig>, 'features'>;
+
+function expectedConfig(overrides: ExpectedOverrides = {}): PackageConfig {
+  const packageManager = overrides.packageManager ?? 'bun';
+  const features: FeatureSelections = {
+    ...createDefaultFeatures(packageManager),
+    ...overrides.features,
+  };
+  const { features: _featureOverrides, ...rest } = overrides;
+
   return {
     author: '',
     description: 'A JavaScript package.',
@@ -24,15 +37,35 @@ function expectedConfig(overrides: Partial<PackageConfig> = {}): PackageConfig {
     install: true,
     keywords: [],
     license: 'MIT',
-    packageManager: 'bun',
     packageName: 'demo',
     private: false,
     targetDirectory: CWD,
     template: 'vanilla-js',
-    testCommand: 'bun test',
+    testCommand: resolveTestScripts(features).test,
     year: '2026',
-    ...overrides,
+    ...rest,
+    features,
+    packageManager,
   };
+}
+
+async function collectConfig(
+  options: Partial<CliOptions>,
+  io = createFakeIO(),
+  registry = createFakePackageRegistry(),
+  runtime: typeof BUN_RUNTIME = BUN_RUNTIME,
+): Promise<PackageConfig> {
+  return collectPackageConfig({
+    colors: COLORS,
+    defaultAuthor: '',
+    cwd: CWD,
+    detectedAgent: null,
+    io,
+    now: NOW,
+    options: createOptions({ name: 'demo', yes: true, ...options }),
+    registry,
+    runtime,
+  });
 }
 
 describe('collectPackageConfig', () => {
@@ -52,7 +85,7 @@ describe('collectPackageConfig', () => {
         runtime: BUN_RUNTIME,
       });
 
-      expect(config).toEqual(expectedConfig({ packageManager: 'npm', testCommand: 'bun test' }));
+      expect(config).toEqual(expectedConfig({ packageManager: 'npm', testCommand: 'node --test' }));
       expect(io.promptMessages).toEqual([]);
     });
 
@@ -157,9 +190,9 @@ describe('collectPackageConfig', () => {
   describe('when the terminal is interactive', () => {
     it('prompts in order and collects every value', async () => {
       const io = createFakeIO({
-        confirmAnswers: [false, true],
+        confirmAnswers: [false, false, false, true, false, false, false],
         isInteractive: true,
-        selectAnswers: ['pnpm'],
+        selectAnswers: ['pnpm', 'node-test', 'tests'],
         textAnswers: ['demo', 'A demo package.', 'cli, scaffold', 'Ada Lovelace'],
       });
 
@@ -177,17 +210,25 @@ describe('collectPackageConfig', () => {
 
       expect(io.promptMessages).toEqual([
         "What's the *package name*?",
+        'Use *TypeScript*?',
+        'Use *React*?',
+        'Use *ESLint*?',
+        'Which *package manager* should the project use?',
+        'Which *test runner* should the project use?',
+        'Where should *tests* be placed?',
+        'Initialize a *Git repository*?',
+        'Use *Husky* for Git hooks?',
+        'Set up automated releases with *Semantic Release*?',
         'Provide a *description* for the package.',
         '(optional) Define *keywords* for the package, separated by commas.',
         '(optional) Who is the *author* of the package?',
-        'Which *package manager* should the project use?',
         'Install *dependencies* now?',
-        'Initialize a *Git repository*?',
       ]);
       expect(config).toEqual(
         expectedConfig({
           author: 'Ada Lovelace',
           description: 'A demo package.',
+          features: { testRunner: 'node-test' },
           git: true,
           install: false,
           keywords: ['cli', 'scaffold'],
@@ -209,11 +250,16 @@ describe('collectPackageConfig', () => {
         options: createOptions({
           author: 'Ada Lovelace',
           description: 'A demo package.',
+          eslint: false,
           git: false,
           install: false,
           keywords: 'cli, scaffold',
           name: 'demo',
+          nodeTest: true,
           packageManager: 'yarn',
+          react: false,
+          testLocation: 'tests',
+          typescript: false,
         }),
         registry: createFakePackageRegistry(),
         runtime: BUN_RUNTIME,
@@ -224,6 +270,7 @@ describe('collectPackageConfig', () => {
         expectedConfig({
           author: 'Ada Lovelace',
           description: 'A demo package.',
+          features: { testLocation: 'tests', testRunner: 'node-test' },
           git: false,
           install: false,
           keywords: ['cli', 'scaffold'],
@@ -257,9 +304,9 @@ describe('collectPackageConfig', () => {
   describe('when the package name is taken on npm', () => {
     it('explains the conflict in the decision prompt and keeps the name private', async () => {
       const io = createFakeIO({
-        confirmAnswers: [true, true],
+        confirmAnswers: [false, false, false, true, false, true],
         isInteractive: true,
-        selectAnswers: ['private', 'bun'],
+        selectAnswers: ['private', 'bun', 'bun-test', 'tests'],
         textAnswers: ['A demo package.', 'cli', 'Ada Lovelace'],
       });
       const registry = createFakePackageRegistry('taken');
@@ -292,12 +339,18 @@ describe('collectPackageConfig', () => {
       ]);
       expect(io.promptMessages).toEqual([
         'How do you want to proceed?',
+        'Use *TypeScript*?',
+        'Use *React*?',
+        'Use *ESLint*?',
+        'Which *package manager* should the project use?',
+        'Which *test runner* should the project use?',
+        'Where should *tests* be placed?',
+        'Initialize a *Git repository*?',
+        'Use *Husky* for Git hooks?',
         'Provide a *description* for the package.',
         '(optional) Define *keywords* for the package, separated by commas.',
         '(optional) Who is the *author* of the package?',
-        'Which *package manager* should the project use?',
         'Install *dependencies* now?',
-        'Initialize a *Git repository*?',
       ]);
       expect(config).toEqual(
         expectedConfig({
@@ -312,9 +365,9 @@ describe('collectPackageConfig', () => {
 
     it('prompts for another name when the user declines the taken one', async () => {
       const io = createFakeIO({
-        confirmAnswers: [true, true],
+        confirmAnswers: [false, false, false, true, false, false, true],
         isInteractive: true,
-        selectAnswers: ['rename', 'bun'],
+        selectAnswers: ['rename', 'bun', 'bun-test', 'tests'],
         textAnswers: ['fresh-name', 'A demo package.', 'cli', 'Ada Lovelace'],
       });
       const registry = createFakePackageRegistry((name) =>
@@ -339,12 +392,19 @@ describe('collectPackageConfig', () => {
       expect(io.promptMessages).toEqual([
         'How do you want to proceed?',
         "What's the *package name*?",
+        'Use *TypeScript*?',
+        'Use *React*?',
+        'Use *ESLint*?',
+        'Which *package manager* should the project use?',
+        'Which *test runner* should the project use?',
+        'Where should *tests* be placed?',
+        'Initialize a *Git repository*?',
+        'Use *Husky* for Git hooks?',
+        'Set up automated releases with *Semantic Release*?',
         'Provide a *description* for the package.',
         '(optional) Define *keywords* for the package, separated by commas.',
         '(optional) Who is the *author* of the package?',
-        'Which *package manager* should the project use?',
         'Install *dependencies* now?',
-        'Initialize a *Git repository*?',
       ]);
       expect(config).toEqual(
         expectedConfig({
@@ -549,9 +609,9 @@ describe('collectPackageConfig', () => {
   describe('when values have surrounding whitespace', () => {
     it('trims prompted values', async () => {
       const io = createFakeIO({
-        confirmAnswers: [true, true],
+        confirmAnswers: [false, false, false, true, false, false, true],
         isInteractive: true,
-        selectAnswers: ['bun'],
+        selectAnswers: ['bun', 'bun-test', 'tests'],
         textAnswers: ['  demo  ', '  A demo package.  ', ' cli , scaffold ', '  Ada Lovelace  '],
       });
       const registry = createFakePackageRegistry();
@@ -608,6 +668,211 @@ describe('collectPackageConfig', () => {
           keywords: ['cli', 'scaffold'],
         }),
       );
+    });
+  });
+
+  describe('when tooling flags select features', () => {
+    it('enables TypeScript and derives its description default', async () => {
+      const config = await collectConfig({ typescript: true });
+
+      expect(config.description).toBe('A TypeScript package.');
+      expect(config.features?.typescript).toBe(true);
+    });
+
+    it('keeps Bun test as the Bun default and Node test as the npm default', async () => {
+      const bun = await collectConfig({ packageManager: 'bun' });
+      const npm = await collectConfig({ packageManager: 'npm' });
+
+      expect(bun.features?.testRunner).toBe('bun-test');
+      expect(npm.features?.testRunner).toBe('node-test');
+    });
+
+    it('allows opting a Bun-managed project into Node test', async () => {
+      const config = await collectConfig({ nodeTest: true, packageManager: 'bun' });
+
+      expect(config.features?.testRunner).toBe('node-test');
+      expect(config.testCommand).toBe('node --test');
+    });
+
+    it('rejects incompatible runner selections', async () => {
+      await expect(collectConfig({ bunTest: true, packageManager: 'npm' })).rejects.toThrow(
+        'Bun test requires the Bun package manager',
+      );
+      await expect(collectConfig({ nodeTest: false, packageManager: 'npm' })).rejects.toThrow(
+        'No test runner selected: --no-node-test requires --bun-test, --vitest, or --jest',
+      );
+    });
+
+    it('falls back to Node test with --no-bun-test on Bun', async () => {
+      const config = await collectConfig({ bunTest: false, packageManager: 'bun' });
+
+      expect(config.features?.testRunner).toBe('node-test');
+    });
+
+    it('selects the configured test runner and location', async () => {
+      const config = await collectConfig({
+        packageManager: 'npm',
+        testLocation: 'colocated',
+        typescript: true,
+        vitest: true,
+      });
+
+      expect(config.features).toMatchObject({
+        testLocation: 'colocated',
+        testRunner: 'vitest',
+        typescript: true,
+      });
+      expect(config.testCommand).toBe('vitest run');
+    });
+
+    it('derives the React ESLint preset and rejects an incompatible override', async () => {
+      const config = await collectConfig({ eslint: true, react: true });
+
+      expect(config.features).toMatchObject({
+        eslint: true,
+        eslintPreset: 'react',
+        react: true,
+        reactMinVersion: '19',
+      });
+      await expect(collectConfig({ eslintConfig: 'node', react: true })).rejects.toThrow(
+        'Conflicting ESLint preset "node" with feature "react"',
+      );
+    });
+
+    it('enables Husky, its hook presets, and add-on flags', async () => {
+      const config = await collectConfig({
+        commitlint: true,
+        eslint: true,
+        huskyHooks: 'quality',
+        lintStaged: true,
+        typescript: true,
+      });
+
+      expect(config.features).toMatchObject({
+        commitlint: true,
+        eslint: true,
+        husky: true,
+        huskyQuality: true,
+        lintStaged: true,
+        typescript: true,
+      });
+    });
+
+    it('rejects Husky without Git and lint-staged without a linter', async () => {
+      await expect(collectConfig({ git: false, husky: true })).rejects.toThrow(
+        'Conflicting options: --husky and --no-git',
+      );
+      await expect(collectConfig({ huskyHooks: 'lint-staged' })).rejects.toThrow(
+        'Git hook script "lint-staged" requires a linter feature (for example --eslint)',
+      );
+      await expect(collectConfig({ commitlint: true, husky: false })).rejects.toThrow(
+        'Conflicting options: --no-husky and --commitlint',
+      );
+    });
+
+    it('enables Semantic Release with Git and rejects private packages', async () => {
+      const config = await collectConfig({ semanticRelease: true });
+
+      expect(config.features?.semanticRelease).toBe(true);
+      await expect(collectConfig({ git: false, semanticRelease: true })).rejects.toThrow(
+        'Conflicting options: --semantic-release and --no-git',
+      );
+      await expect(
+        collectConfig(
+          { name: 'react', semanticRelease: true },
+          createFakeIO(),
+          createFakePackageRegistry('taken'),
+        ),
+      ).rejects.toThrow(
+        'Semantic Release requires a publishable package; "react" is marked private',
+      );
+    });
+  });
+
+  describe('when tooling prompts run interactively', () => {
+    it('asks framework, linting, runner, location, and hook questions in order', async () => {
+      const io = createFakeIO({
+        confirmAnswers: [true, true, true, true, true, false, false],
+        isInteractive: true,
+        multiSelectAnswers: [['quality']],
+        selectAnswers: ['18', 'bun', 'bun-test', 'tests'],
+        textAnswers: ['demo'],
+      });
+
+      const config = await collectConfig(
+        { description: 'A demo package.', name: undefined, yes: false },
+        io,
+      );
+
+      expect(io.promptMessages).toEqual([
+        "What's the *package name*?",
+        'Use *TypeScript*?',
+        'Use *React*?',
+        'Minimum *React* version?',
+        'Use *ESLint*?',
+        'Which *package manager* should the project use?',
+        'Which *test runner* should the project use?',
+        'Where should *tests* be placed?',
+        'Initialize a *Git repository*?',
+        'Use *Husky* for Git hooks?',
+        'Which *Git hook* scripts should be configured?',
+        'Set up automated releases with *Semantic Release*?',
+        '(optional) Define *keywords* for the package, separated by commas.',
+        '(optional) Who is the *author* of the package?',
+        'Install *dependencies* now?',
+      ]);
+      expect(io.multiSelectOptions[0]?.choices.map((choice) => choice.value)).toEqual([
+        'commitlint',
+        'lint-staged',
+        'quality',
+      ]);
+      expect(config.features).toMatchObject({
+        commitlint: false,
+        eslint: true,
+        eslintPreset: 'react',
+        husky: true,
+        huskyQuality: true,
+        lintStaged: false,
+        react: true,
+        reactMinVersion: '18',
+        semanticRelease: false,
+        typescript: true,
+      });
+    });
+
+    it('omits Bun test from the runner choices for non-Bun managers', async () => {
+      const io = createFakeIO({
+        confirmAnswers: [false, false, false, true, false, false, true],
+        isInteractive: true,
+        selectAnswers: ['npm', 'node-test', 'tests'],
+        textAnswers: ['demo', 'A demo package.', 'cli', 'Ada'],
+      });
+
+      await collectConfig({ name: undefined, yes: false }, io);
+
+      const runnerPrompt = io.selectOptions[1];
+
+      expect(runnerPrompt?.choices.map((choice) => choice.value)).toEqual([
+        'node-test',
+        'vitest',
+        'jest',
+      ]);
+    });
+
+    it('skips Husky and Semantic Release prompts when Git is declined', async () => {
+      const io = createFakeIO({
+        confirmAnswers: [false, false, false, false, true],
+        isInteractive: true,
+        selectAnswers: ['npm', 'node-test', 'tests'],
+        textAnswers: ['demo', 'A demo package.', 'cli', 'Ada'],
+      });
+
+      const config = await collectConfig({ name: undefined, yes: false }, io);
+
+      expect(io.promptMessages).not.toContain('Use *Husky* for Git hooks?');
+      expect(io.promptMessages).not.toContain('Set up automated releases with *Semantic Release*?');
+      expect(config.features?.husky).toBe(false);
+      expect(config.features?.semanticRelease).toBe(false);
     });
   });
 });

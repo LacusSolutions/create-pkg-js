@@ -13,8 +13,14 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "provenance": true,
+    "access": "public",
+    "tag": "latest"
+  },
   "scripts": {
     "build": "rollup --config",
+    "prepack": "{{packageManager}} run build",
     "test": {{json:testCommand}}
   },
   "devDependencies": {

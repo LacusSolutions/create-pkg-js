@@ -1,0 +1,32 @@
+// @jsxRuntime automatic
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { ReactElement } from 'react';
+import ReactDOMServer from 'react-dom/server';
+
+import { SayHi, useGreeting } from '{{sourceImport}}';
+
+function GreetingHarness({ name }: { name?: string }): ReactElement {
+  return <span>{useGreeting(name)}</span>;
+}
+
+test('useGreeting builds the default greeting', () => {
+  assert.equal(
+    ReactDOMServer.renderToStaticMarkup(<GreetingHarness />),
+    '<span>Hello, World!</span>',
+  );
+});
+
+test('useGreeting builds a given greeting', () => {
+  assert.equal(
+    ReactDOMServer.renderToStaticMarkup(<GreetingHarness name="Ada" />),
+    '<span>Hello, Ada!</span>',
+  );
+});
+
+test('SayHi renders the greeting', () => {
+  assert.equal(
+    ReactDOMServer.renderToStaticMarkup(<SayHi name="Ada" />),
+    '<span>Hello, Ada!</span>',
+  );
+});

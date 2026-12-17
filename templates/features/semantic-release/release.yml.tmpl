@@ -1,0 +1,35 @@
+name: Release to NPM
+
+on:
+  push:
+    branches:
+      - main # publishes to the `latest` NPM tag
+      - next # publishes `x.y.z-rc.N` to the `next` NPM tag
+      - beta # publishes to the `beta` NPM tag
+      - alpha # publishes to the `alpha` NPM tag
+
+env:
+  NODE_VERSION: 26
+  NPM_TOKEN: ${{ secrets.NPM_TOKEN }} # for `@semantic-release/npm`
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # for `semantic-release`
+{{huskyEnv}}{{bunEnv}}
+jobs:
+  release:
+    name: Semantic Release
+    runs-on: ubuntu-26.04
+    permissions:
+      issues: write
+      contents: write
+      pull-requests: write
+      id-token: write # required for NPM provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+{{bunSetup}}{{setupPackageManager}}      - run: {{installCommand}}
+      - run: {{packageManager}} run build
+{{typeCheckStep}}{{lintStep}}      - run: {{packageManager}} run test
+      - run: npm run release

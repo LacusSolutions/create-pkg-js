@@ -1,0 +1,29 @@
+import React from 'react';
+import { describe, expect, test } from '@jest/globals';
+import ReactDOMServer from 'react-dom/server';
+
+import { SayHi, useGreeting } from '{{sourceImport}}';
+
+function GreetingHarness({ name }) {
+  return <span>{useGreeting(name)}</span>;
+}
+
+describe('React sample', () => {
+  test('useGreeting builds the default greeting', () => {
+    expect(ReactDOMServer.renderToStaticMarkup(<GreetingHarness />)).toBe(
+      '<span>Hello, World!</span>',
+    );
+  });
+
+  test('useGreeting builds a given greeting', () => {
+    expect(ReactDOMServer.renderToStaticMarkup(<GreetingHarness name="Ada" />)).toBe(
+      '<span>Hello, Ada!</span>',
+    );
+  });
+
+  test('SayHi renders the greeting', () => {
+    expect(ReactDOMServer.renderToStaticMarkup(<SayHi name="Ada" />)).toBe(
+      '<span>Hello, Ada!</span>',
+    );
+  });
+});

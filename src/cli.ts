@@ -17,10 +17,11 @@ import { createTerminal, type Terminal } from './lib/terminal';
 import { DEFAULT_TEMPLATE_ROOT } from './paths';
 import { applyScaffoldPlan, assertTargetAvailable } from './scaffold/apply';
 import { formatAuthor, resolveTargetDirectory } from './scaffold/config';
+import { resolveTestScripts } from './scaffold/features/test-runners';
 import { readGitIdentity } from './scaffold/git-identity';
 import { buildScaffoldPlan, formatScaffoldPlan } from './scaffold/plan';
 import { collectPackageConfig } from './scaffold/prompts';
-import { loadTemplate } from './scaffold/template';
+import { loadFeatureTemplates, loadTemplate } from './scaffold/template';
 import { readPackageVersion } from './version';
 
 export type { CliIO } from './io';
@@ -63,6 +64,7 @@ export function createDefaultIO(): CliIO {
       logger.log(message);
     },
     promptConfirm: prompter.confirm,
+    promptMultiSelect: prompter.multiselect,
     promptSelect: prompter.select,
     promptText: prompter.text,
     warn: (message: string): void => {
@@ -142,12 +144,12 @@ export async function run(
   io.print(`${colors.blue('●')} Target:           ${colors.bold(config.targetDirectory)}`);
   io.print('');
 
-  const template = await loadTemplate(
-    dependencies.templateRoot ?? DEFAULT_TEMPLATE_ROOT,
-    config.template,
-    fileSystem,
-  );
-  const plan = buildScaffoldPlan(config, template);
+  const templateRoot = dependencies.templateRoot ?? DEFAULT_TEMPLATE_ROOT;
+  const template = await loadTemplate(templateRoot, config.template, fileSystem);
+  const featureTemplates = config.features
+    ? await loadFeatureTemplates(templateRoot, fileSystem)
+    : {};
+  const plan = buildScaffoldPlan(config, template, featureTemplates);
 
   if (options.dryRun) {
     io.print(formatScaffoldPlan(plan));
@@ -168,5 +170,29 @@ export async function run(
   }
 
   io.print(`  ${config.packageManager} run build`);
-  io.print(`  ${config.testCommand}`);
+
+  if (config.features) {
+    const { features } = config;
+    const testScripts = resolveTestScripts(features);
+
+    if (features.typescript) {
+      io.print(`  ${config.packageManager} run type-check`);
+    }
+
+    if (features.eslint) {
+      io.print(`  ${config.packageManager} run lint`);
+    }
+
+    ['test', 'test:watch', 'test:coverage'].forEach((script) => {
+      if (testScripts[script] !== undefined) {
+        io.print(`  ${config.packageManager} run ${script}`);
+      }
+    });
+
+    if (features.semanticRelease) {
+      io.print(`  ${config.packageManager} run release`);
+    }
+  } else {
+    io.print(`  ${config.testCommand}`);
+  }
 }

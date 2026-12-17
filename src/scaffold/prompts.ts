@@ -6,7 +6,6 @@ import { type PackageRegistry } from '../lib/npm-registry';
 import { type PackageManagerAgent } from '../lib/package-manager-detection';
 import {
   resolvePackageManager,
-  resolveTestCommand,
   SUPPORTED_PACKAGE_MANAGERS,
   type SupportedPackageManager,
 } from '../package-manager';
@@ -21,6 +20,25 @@ import {
   validateAuthor,
   validatePackageName,
 } from './config';
+import {
+  ESLINT_PRESET_CHOICES,
+  HUSKY_HOOK_CHOICES,
+  parseHuskyHooksList,
+  REACT_MIN_VERSION_CHOICES,
+  TEST_LOCATION_CHOICES,
+  TEST_RUNNER_CONFLICT_NAMES,
+  TEST_RUNNER_LABELS,
+} from './features/catalog';
+import { resolveTestScripts } from './features/test-runners';
+import {
+  type EslintPreset,
+  type FeatureSelections,
+  type HuskyHookPreset,
+  type ReactMinVersion,
+  TEST_RUNNERS,
+  type TestLocation,
+  type TestRunner,
+} from './features/types';
 
 export interface CollectPackageConfigOptions {
   colors: Colors;
@@ -38,6 +56,17 @@ const PACKAGE_MANAGER_CHOICES = SUPPORTED_PACKAGE_MANAGERS.map((manager) => ({
   name: manager,
   value: manager,
 }));
+
+const RUNNER_OPTION_KEYS: Readonly<Record<TestRunner, keyof CliOptions>> = {
+  'bun-test': 'bunTest',
+  'jest': 'jest',
+  'node-test': 'nodeTest',
+  'vitest': 'vitest',
+};
+
+const RUNNER_CONFLICT_ORDER: readonly TestRunner[] = ['node-test', 'bun-test', 'jest', 'vitest'];
+
+const HUSKY_HOOK_ORDER: readonly HuskyHookPreset[] = ['commitlint', 'lint-staged', 'quality'];
 
 type NameDecision = 'private' | 'rename';
 
@@ -170,6 +199,422 @@ async function resolveAvailablePackageName(
 }
 
 /**
+ * Resolves the required unit-testing category member.
+ *
+ * @param options Parsed flags.
+ * @param packageManager Resolved package manager.
+ * @param io Terminal I/O.
+ * @param colors Color palette.
+ * @returns The selected test runner.
+ * @throws {Error} When runner flags conflict or a runner is unavailable.
+ */
+async function resolveTestRunner(
+  options: CliOptions,
+  packageManager: SupportedPackageManager,
+  io: CliIO,
+  colors: Colors,
+): Promise<TestRunner> {
+  const positive = RUNNER_CONFLICT_ORDER.filter(
+    (runner) => options[RUNNER_OPTION_KEYS[runner]] === true,
+  );
+
+  if (positive.length > 1) {
+    throw new Error(
+      `Conflicting test runners: ${TEST_RUNNER_CONFLICT_NAMES[positive[0] as TestRunner]} and ${TEST_RUNNER_CONFLICT_NAMES[positive[1] as TestRunner]}`,
+    );
+  }
+
+  if (positive.length === 1) {
+    const runner = positive[0] as TestRunner;
+
+    if (runner === 'bun-test' && packageManager !== 'bun') {
+      throw new Error('Bun test requires the Bun package manager');
+    }
+
+    return runner;
+  }
+
+  const excluded = new Set(
+    TEST_RUNNERS.filter((runner) => options[RUNNER_OPTION_KEYS[runner]] === false),
+  );
+  const available = TEST_RUNNERS.filter(
+    (runner) => !excluded.has(runner) && (runner !== 'bun-test' || packageManager === 'bun'),
+  );
+  const defaultRunner: TestRunner = packageManager === 'bun' ? 'bun-test' : 'node-test';
+
+  if (available.length === 0) {
+    throw new Error(
+      'No test runner selected: --no-node-test requires --bun-test, --vitest, or --jest',
+    );
+  }
+
+  if (options.yes) {
+    if (available.includes(defaultRunner)) {
+      return defaultRunner;
+    }
+
+    if (
+      packageManager === 'bun'
+      && defaultRunner === 'bun-test'
+      && available.includes('node-test')
+    ) {
+      return 'node-test';
+    }
+
+    if (defaultRunner === 'node-test' && excluded.has('node-test')) {
+      throw new Error(
+        'No test runner selected: --no-node-test requires --bun-test, --vitest, or --jest',
+      );
+    }
+
+    return available[0] as TestRunner;
+  }
+
+  const fallbackDefault = available.includes(defaultRunner) ? defaultRunner : available[0];
+
+  return io.promptSelect<TestRunner>({
+    choices: available.map((runner) => ({
+      name: TEST_RUNNER_LABELS[runner],
+      value: runner,
+    })),
+    default: fallbackDefault,
+    message: `Which ${highlight(colors, 'test runner')} should the project use?`,
+  });
+}
+
+/**
+ * Resolves where generated tests are placed.
+ *
+ * @param options Parsed flags.
+ * @param io Terminal I/O.
+ * @param colors Color palette.
+ * @returns The selected test location.
+ */
+async function resolveTestLocation(
+  options: CliOptions,
+  io: CliIO,
+  colors: Colors,
+): Promise<TestLocation> {
+  if (options.testLocation !== undefined) {
+    return options.testLocation;
+  }
+
+  if (options.yes) {
+    return 'tests';
+  }
+
+  return io.promptSelect<TestLocation>({
+    choices: TEST_LOCATION_CHOICES,
+    default: 'tests',
+    message: `Where should ${highlight(colors, 'tests')} be placed?`,
+  });
+}
+
+/**
+ * Resolves TypeScript and React selections.
+ *
+ * @param options Parsed flags.
+ * @param io Terminal I/O.
+ * @param colors Color palette.
+ * @returns TypeScript and React selections.
+ */
+async function resolveLanguageAndFramework(
+  options: CliOptions,
+  io: CliIO,
+  colors: Colors,
+): Promise<{
+  react: boolean;
+  reactMinVersion: ReactMinVersion;
+  typescript: boolean;
+}> {
+  if (options.reactMinVersion !== undefined && options.react === false) {
+    throw new Error('Conflicting options: --no-react and --react-min-version');
+  }
+
+  const typescript =
+    options.typescript
+    ?? (options.yes
+      ? false
+      : await io.promptConfirm({
+          default: false,
+          message: `Use ${highlight(colors, 'TypeScript')}?`,
+        }));
+  const react =
+    options.react
+    ?? (options.reactMinVersion !== undefined
+      ? true
+      : options.yes
+        ? false
+        : await io.promptConfirm({
+            default: false,
+            message: `Use ${highlight(colors, 'React')}?`,
+          }));
+  let reactMinVersion: ReactMinVersion = '19';
+
+  if (react) {
+    reactMinVersion =
+      options.reactMinVersion
+      ?? (options.yes
+        ? '19'
+        : await io.promptSelect<ReactMinVersion>({
+            choices: REACT_MIN_VERSION_CHOICES,
+            default: '19',
+            message: `Minimum ${highlight(colors, 'React')} version?`,
+          }));
+  }
+
+  return { react, reactMinVersion, typescript };
+}
+
+/**
+ * Resolves ESLint selection and preset, deriving the preset from React.
+ *
+ * @param options Parsed flags.
+ * @param react Whether React is enabled.
+ * @param io Terminal I/O.
+ * @param colors Color palette.
+ * @returns ESLint selection.
+ */
+async function resolveEslint(
+  options: CliOptions,
+  react: boolean,
+  io: CliIO,
+  colors: Colors,
+): Promise<{ eslint: boolean; eslintPreset: EslintPreset }> {
+  if (options.eslintConfig !== undefined && options.eslint === false) {
+    throw new Error('Conflicting options: --no-eslint and --eslint-config');
+  }
+
+  const eslint =
+    options.eslintConfig !== undefined
+      ? true
+      : (options.eslint
+        ?? (options.yes
+          ? false
+          : await io.promptConfirm({
+              default: false,
+              message: `Use ${highlight(colors, 'ESLint')}?`,
+            })));
+
+  if (!eslint) {
+    return { eslint: false, eslintPreset: 'node' };
+  }
+
+  const derivedPreset = react ? 'react' : undefined;
+
+  if (
+    options.eslintConfig !== undefined
+    && derivedPreset !== undefined
+    && options.eslintConfig !== derivedPreset
+  ) {
+    throw new Error(`Conflicting ESLint preset "${options.eslintConfig}" with feature "react"`);
+  }
+
+  const eslintPreset =
+    options.eslintConfig
+    ?? derivedPreset
+    ?? (options.yes
+      ? 'node'
+      : await io.promptSelect<EslintPreset>({
+          choices: ESLINT_PRESET_CHOICES,
+          default: 'node',
+          message: `Which ${highlight(colors, 'ESLint')} config?`,
+        }));
+
+  return { eslintPreset, eslint: true };
+}
+
+/**
+ * Resolves Husky, its hook presets, and dependent add-on features.
+ *
+ * @param options Parsed flags.
+ * @param git Whether Git initialization is enabled.
+ * @param eslint Whether a linter is available.
+ * @param io Terminal I/O.
+ * @param colors Color palette.
+ * @returns Husky and hook add-on selections.
+ */
+async function resolveGitHooks(
+  options: CliOptions,
+  git: boolean,
+  eslint: boolean,
+  io: CliIO,
+  colors: Colors,
+): Promise<{
+  commitlint: boolean;
+  husky: boolean;
+  huskyQuality: boolean;
+  lintStaged: boolean;
+}> {
+  if (options.husky === false && (options.commitlint === true || options.lintStaged === true)) {
+    const flag = options.commitlint === true ? '--commitlint' : '--lint-staged';
+
+    throw new Error(`Conflicting options: --no-husky and ${flag}`);
+  }
+
+  if (options.husky === false && options.huskyHooks !== undefined) {
+    throw new Error('Conflicting options: --no-husky and --husky-hooks');
+  }
+
+  const requestedHooks =
+    options.huskyHooks === undefined ? undefined : parseHuskyHooksList(options.huskyHooks);
+
+  if (options.commitlint === false && requestedHooks?.includes('commitlint')) {
+    throw new Error('Conflicting options: --no-commitlint and --husky-hooks');
+  }
+
+  if (options.lintStaged === false && requestedHooks?.includes('lint-staged')) {
+    throw new Error('Conflicting options: --no-lint-staged and --husky-hooks');
+  }
+
+  const implied =
+    options.commitlint === true || options.lintStaged === true || requestedHooks !== undefined;
+  let husky: boolean;
+
+  if (options.husky === false) {
+    husky = false;
+  } else if (options.husky === true || implied) {
+    husky = true;
+  } else if (!git) {
+    husky = false;
+  } else if (options.yes) {
+    husky = false;
+  } else {
+    husky = await io.promptConfirm({
+      default: false,
+      message: `Use ${highlight(colors, 'Husky')} for Git hooks?`,
+    });
+  }
+
+  if (husky && !git) {
+    if (options.husky === false) {
+      throw new Error('Conflicting options: --husky and --no-husky');
+    }
+
+    if (requestedHooks !== undefined && options.husky !== true) {
+      throw new Error('Conflicting options: --husky-hooks and --no-git');
+    }
+
+    if (options.commitlint === true) {
+      throw new Error('Conflicting options: --commitlint and --no-git');
+    }
+
+    if (options.lintStaged === true) {
+      throw new Error('Conflicting options: --lint-staged and --no-git');
+    }
+
+    throw new Error('Conflicting options: --husky and --no-git');
+  }
+
+  if (!husky) {
+    return { commitlint: false, husky: false, huskyQuality: false, lintStaged: false };
+  }
+
+  const selected = new Set<HuskyHookPreset>(requestedHooks ?? []);
+
+  if (options.commitlint === true) {
+    selected.add('commitlint');
+  }
+
+  if (options.lintStaged === true) {
+    selected.add('lint-staged');
+  }
+
+  if (requestedHooks === undefined && !options.yes) {
+    const choices = HUSKY_HOOK_CHOICES.filter((choice) => choice.value !== 'lint-staged' || eslint);
+    const answers = await io.promptMultiSelect<HuskyHookPreset>({
+      choices,
+      default: HUSKY_HOOK_ORDER.filter((hook) => selected.has(hook)).filter((hook) =>
+        choices.some((choice) => choice.value === hook),
+      ),
+      message: `Which ${highlight(colors, 'Git hook')} scripts should be configured?`,
+    });
+
+    answers.forEach((hook) => selected.add(hook));
+  }
+
+  const ordered = HUSKY_HOOK_ORDER.filter((hook) => selected.has(hook));
+
+  if (options.commitlint === false && ordered.includes('commitlint')) {
+    throw new Error('Conflicting options: --no-commitlint and --husky-hooks');
+  }
+
+  if (options.lintStaged === false && ordered.includes('lint-staged')) {
+    throw new Error('Conflicting options: --no-lint-staged and --husky-hooks');
+  }
+
+  if (!eslint && ordered.includes('lint-staged')) {
+    throw new Error(
+      'Git hook script "lint-staged" requires a linter feature (for example --eslint)',
+    );
+  }
+
+  return {
+    commitlint: ordered.includes('commitlint'),
+    husky: true,
+    huskyQuality: ordered.includes('quality'),
+    lintStaged: ordered.includes('lint-staged'),
+  };
+}
+
+/**
+ * Resolves Semantic Release activation and validates its prerequisites.
+ *
+ * @param options Parsed flags.
+ * @param git Whether Git initialization is enabled.
+ * @param isPrivate Whether the package is private.
+ * @param packageName Resolved package name.
+ * @param io Terminal I/O.
+ * @param colors Color palette.
+ * @returns Whether Semantic Release is enabled.
+ */
+async function resolveSemanticRelease(
+  options: CliOptions,
+  git: boolean,
+  isPrivate: boolean,
+  packageName: string,
+  io: CliIO,
+  colors: Colors,
+): Promise<boolean> {
+  let enabled: boolean;
+
+  if (options.semanticRelease === false) {
+    enabled = false;
+  } else if (options.semanticRelease === true) {
+    enabled = true;
+  } else if (!git || isPrivate) {
+    enabled = false;
+  } else if (options.yes) {
+    enabled = false;
+  } else {
+    enabled = await io.promptConfirm({
+      default: false,
+      message: `Set up automated releases with ${highlight(colors, 'Semantic Release')}?`,
+    });
+  }
+
+  if (!enabled) {
+    return false;
+  }
+
+  if (!git) {
+    if (options.git === false) {
+      throw new Error('Conflicting options: --semantic-release and --no-git');
+    }
+
+    throw new Error('Semantic Release requires Git initialization.');
+  }
+
+  if (isPrivate) {
+    throw new Error(
+      `Semantic Release requires a publishable package; "${packageName}" is marked private`,
+    );
+  }
+
+  return true;
+}
+
+/**
  * Collects the package configuration from flags and interactive prompts.
  *
  * @param options Parsed flags, terminal I/O, runtime, and environment inputs.
@@ -208,12 +653,44 @@ export async function collectPackageConfig({
     colors,
   );
 
+  const languageAndFramework = await resolveLanguageAndFramework(options, io, colors);
+  const { react, reactMinVersion, typescript } = languageAndFramework;
+  const eslint = await resolveEslint(options, react, io, colors);
+  const packageManager =
+    options.packageManager
+    ?? (options.yes
+      ? fallbackPackageManager
+      : await io.promptSelect<SupportedPackageManager>({
+          choices: PACKAGE_MANAGER_CHOICES,
+          default: fallbackPackageManager,
+          message: `Which ${highlight(colors, 'package manager')} should the project use?`,
+        }));
+  const testRunner = await resolveTestRunner(options, packageManager, io, colors);
+  const testLocation = await resolveTestLocation(options, io, colors);
+  const git =
+    options.git
+    ?? (options.yes
+      ? true
+      : await io.promptConfirm({
+          default: true,
+          message: `Initialize a ${highlight(colors, 'Git repository')}?`,
+        }));
+  const gitHooks = await resolveGitHooks(options, git, eslint.eslint, io, colors);
+  const semanticRelease = await resolveSemanticRelease(
+    options,
+    git,
+    isPrivate,
+    packageName,
+    io,
+    colors,
+  );
+  const defaultDescription = typescript ? 'A TypeScript package.' : DEFAULT_DESCRIPTION;
   const description = (
     options.description
     ?? (options.yes
-      ? DEFAULT_DESCRIPTION
+      ? defaultDescription
       : await io.promptText({
-          default: DEFAULT_DESCRIPTION,
+          default: defaultDescription,
           message: `Provide a ${highlight(colors, 'description')} for the package.`,
         }))
   ).trim();
@@ -237,15 +714,6 @@ export async function collectPackageConfig({
           validate: (value) => validateAuthor(value) ?? true,
         }))
   ).trim();
-  const packageManager =
-    options.packageManager
-    ?? (options.yes
-      ? fallbackPackageManager
-      : await io.promptSelect<SupportedPackageManager>({
-          choices: PACKAGE_MANAGER_CHOICES,
-          default: fallbackPackageManager,
-          message: `Which ${highlight(colors, 'package manager')} should the project use?`,
-        }));
   const install =
     options.install
     ?? (options.yes
@@ -254,18 +722,27 @@ export async function collectPackageConfig({
           default: true,
           message: `Install ${highlight(colors, 'dependencies')} now?`,
         }));
-  const git =
-    options.git
-    ?? (options.yes
-      ? true
-      : await io.promptConfirm({
-          default: true,
-          message: `Initialize a ${highlight(colors, 'Git repository')}?`,
-        }));
+
+  const features: FeatureSelections = {
+    commitlint: gitHooks.commitlint,
+    eslint: eslint.eslint,
+    eslintPreset: eslint.eslintPreset,
+    husky: gitHooks.husky,
+    huskyQuality: gitHooks.huskyQuality,
+    lintStaged: gitHooks.lintStaged,
+    react,
+    reactMinVersion,
+    semanticRelease,
+    testLocation,
+    testRunner,
+    typescript,
+  };
+  const testCommand = resolveTestScripts(features).test;
 
   return {
     author,
     description,
+    features,
     git,
     install,
     keywords,
@@ -275,7 +752,7 @@ export async function collectPackageConfig({
     private: isPrivate,
     targetDirectory,
     template: DEFAULT_TEMPLATE,
-    testCommand: resolveTestCommand(runtime),
+    testCommand,
     year: String(now().getFullYear()),
   };
 }
