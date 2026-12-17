@@ -177,4 +177,157 @@ describe('parseArgs', () => {
       expect(() => parseArgs(['-x'])).toThrow('Unknown argument: -x');
     });
   });
+
+  describe('when tooling flags are given', () => {
+    it('captures positive and negative feature flags', () => {
+      expect(
+        parseArgs([
+          '--typescript',
+          '--react',
+          '--react-min-version',
+          '18',
+          '--eslint',
+          '--eslint-config',
+          'browser',
+          '--husky',
+          '--husky-hooks',
+          'quality,commitlint',
+          '--semantic-release',
+          '--vitest',
+          '--test-location',
+          'colocated',
+        ]),
+      ).toEqual({
+        dryRun: false,
+        eslint: true,
+        eslintConfig: 'browser',
+        help: false,
+        husky: true,
+        huskyHooks: 'quality,commitlint',
+        react: true,
+        reactMinVersion: '18',
+        semanticRelease: true,
+        testLocation: 'colocated',
+        typescript: true,
+        vitest: true,
+        yes: false,
+      });
+    });
+
+    it('captures explicit negative flags', () => {
+      expect(
+        parseArgs([
+          '--no-typescript',
+          '--no-react',
+          '--no-eslint',
+          '--no-husky',
+          '--no-semantic-release',
+          '--no-node-test',
+          '--no-bun-test',
+          '--no-vitest',
+          '--no-jest',
+        ]),
+      ).toEqual({
+        bunTest: false,
+        dryRun: false,
+        eslint: false,
+        help: false,
+        husky: false,
+        jest: false,
+        nodeTest: false,
+        react: false,
+        semanticRelease: false,
+        typescript: false,
+        vitest: false,
+        yes: false,
+      });
+    });
+
+    it('implies feature enablement from value flags', () => {
+      expect(parseArgs(['--react-min-version=16.8', '--eslint-config', 'react'])).toEqual({
+        dryRun: false,
+        eslint: true,
+        eslintConfig: 'react',
+        help: false,
+        react: true,
+        reactMinVersion: '16.8',
+        yes: false,
+      });
+    });
+
+    it('parses the independent hook add-on flags', () => {
+      expect(parseArgs(['--commitlint', '--lint-staged'])).toEqual({
+        commitlint: true,
+        dryRun: false,
+        help: false,
+        lintStaged: true,
+        yes: false,
+      });
+    });
+  });
+
+  describe('when tooling flags conflict or have invalid values', () => {
+    it.each([
+      [
+        ['--typescript', '--no-typescript'],
+        'Conflicting options: --typescript and --no-typescript',
+      ],
+      [['--react', '--no-react'], 'Conflicting options: --react and --no-react'],
+      [
+        ['--no-react', '--react-min-version', '18'],
+        'Conflicting options: --no-react and --react-min-version',
+      ],
+      [['--eslint', '--no-eslint'], 'Conflicting options: --eslint and --no-eslint'],
+      [
+        ['--no-eslint', '--eslint-config', 'node'],
+        'Conflicting options: --no-eslint and --eslint-config',
+      ],
+      [['--husky', '--no-husky'], 'Conflicting options: --husky and --no-husky'],
+      [
+        ['--no-husky', '--husky-hooks', 'quality'],
+        'Conflicting options: --no-husky and --husky-hooks',
+      ],
+      [
+        ['--semantic-release', '--no-semantic-release'],
+        'Conflicting options: --semantic-release and --no-semantic-release',
+      ],
+      [['--node-test', '--vitest'], 'Conflicting test runners: Node test and Vitest'],
+      [['--jest', '--vitest'], 'Conflicting test runners: Jest and Vitest'],
+    ] as const)('rejects %s', (argv, message) => {
+      expect(() => parseArgs(argv)).toThrow(message);
+    });
+
+    it('rejects unsupported React minimum versions', () => {
+      expect(() => parseArgs(['--react-min-version', '20'])).toThrow(
+        'Unsupported React minimum version "20". Expected one of: 19, 18, 17, 16.8',
+      );
+    });
+
+    it('rejects unsupported ESLint presets', () => {
+      expect(() => parseArgs(['--eslint-config', 'airbnb'])).toThrow(
+        'Unsupported ESLint config "airbnb". Expected one of: node, browser, sharedNodeAndBrowser, react, vue, next',
+      );
+    });
+
+    it('rejects invalid test locations', () => {
+      expect(() => parseArgs(['--test-location', 'elsewhere'])).toThrow(
+        'Invalid test location "elsewhere"',
+      );
+    });
+
+    it('rejects unsupported Husky hook scripts', () => {
+      expect(() => parseArgs(['--husky-hooks', 'pre-commit'])).toThrow(
+        'Unsupported Husky hook script "pre-commit". Expected one of: lint-staged, commitlint, quality',
+      );
+    });
+
+    it('rejects missing values for new value flags', () => {
+      expect(() => parseArgs(['--react-min-version'])).toThrow(
+        'Missing value for --react-min-version',
+      );
+      expect(() => parseArgs(['--eslint-config'])).toThrow('Missing value for --eslint-config');
+      expect(() => parseArgs(['--test-location'])).toThrow('Missing value for --test-location');
+      expect(() => parseArgs(['--husky-hooks'])).toThrow('Missing value for --husky-hooks');
+    });
+  });
 });
