@@ -1,6 +1,7 @@
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 
 import { type CliDependencies, run } from '../../../src/cli';
+import { type PackageRegistry } from '../../../src/lib/npm-registry';
 import { DEFAULT_TEMPLATE_ROOT } from '../../../src/paths';
 import {
   createFakeColors,
@@ -24,9 +25,21 @@ import {
   type TemplateSeed,
 } from './matrix-filesystem';
 
-const MATRIX_CWD = '/work';
+export const MATRIX_CWD = '/work';
 
-function createDependencies(fs: MatrixFileSystem, commands: FakeCommandRunner): CliDependencies {
+/**
+ * Builds deterministic CLI dependencies backed by the matrix filesystem.
+ *
+ * @param fs In-memory matrix filesystem.
+ * @param commands Recording command runner.
+ * @param registry Package registry fake.
+ * @returns Dependencies accepted by `run()`.
+ */
+export function createMatrixDependencies(
+  fs: MatrixFileSystem,
+  commands: FakeCommandRunner,
+  registry: PackageRegistry = createFakePackageRegistry(),
+): CliDependencies {
   return {
     colors: createFakeColors(),
     commands,
@@ -34,7 +47,7 @@ function createDependencies(fs: MatrixFileSystem, commands: FakeCommandRunner): 
     env: {},
     fs,
     now: (): Date => new Date(2026, 11, 10),
-    registry: createFakePackageRegistry(),
+    registry,
     templateRoot: DEFAULT_TEMPLATE_ROOT,
     terminal: {
       clear: (): void => {},
@@ -74,7 +87,7 @@ export async function validateCombination(
   await run(
     buildCliArguments(combination, cliTarget),
     cliIO,
-    createDependencies(cliFileSystem, cliCommands),
+    createMatrixDependencies(cliFileSystem, cliCommands),
   );
 
   const interactiveFileSystem = createMatrixFileSystem(seed);
@@ -84,7 +97,7 @@ export async function validateCombination(
   await run(
     [interactiveTarget],
     interactiveIO,
-    createDependencies(interactiveFileSystem, interactiveCommands),
+    createMatrixDependencies(interactiveFileSystem, interactiveCommands),
   );
 
   strictEqual(cliIO.promptMessages.length, 0, 'CLI mode must not prompt');

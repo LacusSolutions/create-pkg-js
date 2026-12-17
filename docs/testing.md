@@ -7,6 +7,7 @@ Tests use Bun's built-in runner (`bun:test`). Do not add Jest, Vitest, or anothe
 ```bash
 bun run test      # LCOV coverage in tests/__coverage__/
 bun run test:ci   # No coverage, used by the gate and CI
+bun run test:e2e  # End-to-end suite only
 ```
 
 ## Layout
@@ -18,16 +19,21 @@ tests/
 ├── e2e/
 │   ├── helpers/
 │   │   ├── combinations.ts
+│   │   ├── dry-run-validation.ts
+│   │   ├── dry-run-worker.ts
 │   │   ├── expectations.ts
 │   │   ├── matrix-filesystem.ts
 │   │   ├── matrix-validation.ts
 │   │   ├── matrix-worker.ts
 │   │   ├── offline-fetch.mjs
 │   │   ├── process.ts
-│   │   └── pty.ts
+│   │   ├── pty.ts
+│   │   └── worker-pool.ts
 │   ├── cli-process.test.ts
+│   ├── dry-run-parity.test.ts
 │   ├── feature-matrix.test.ts
-│   └── interactive-process.test.ts
+│   ├── interactive-process.test.ts
+│   └── invalid-matrix.test.ts
 ├── helpers/
 │   └── fakes.ts
 ├── lib/
@@ -67,6 +73,8 @@ Tests never live under `src/` and are never published. `tests/helpers/fakes.ts` 
 `tests/e2e/` exercises the full CLI from feature flags to interactive prompts:
 
 - `feature-matrix.test.ts` enumerates every valid feature combination (19,110 selections across TypeScript, React versions, ESLint presets, test runners and placements, Git, Husky hook presets, Semantic Release, and package managers). Each case runs twice through `run()` with the real templates loaded into an isolated in-memory filesystem — once with CLI flags and `--yes`, once with fully interactive prompt answers — and asserts the generated project matches the independent feature rules and that both modes produce identical files, commands, and output. Worker threads shard the matrix by package manager; the test can take tens of seconds but avoids spawning a process per combination.
+- `invalid-matrix.test.ts` enumerates invalid CLI states — conflicting flags, conflicting runners, prerequisite and private-package violations, invalid option values, missing values, unknown options, multiple positionals, and non-interactive prompting without `--yes` — and asserts each rejects with its exact message before writing files, creating the target, or spawning commands.
+- `dry-run-parity.test.ts` runs the reduced feature-presence matrix (1,560 default-variant combinations) through both apply and `--dry-run`, asserting the dry-run plan lists the same files and commands in order while writing nothing and spawning no processes.
 - `cli-process.test.ts` builds `bin/index.mjs` once and spawns the published bundle with both Node.js and Bun. It verifies help, rich combinations with real `git init`, runtime defaults, Bun relaunch when launched through `bunx` on Node.js, dry-run, install commands through PATH shims, and error paths. A preload module stubs the npm registry so tests never depend on the network, and global Git configuration is isolated to a temporary empty file.
 - `interactive-process.test.ts` drives the real prompts through a POSIX pseudo-terminal (`script`) with keyboard input for confirms, selects, multiselects, text editing, and package-name retries. It covers fully interactive runs on Bun, partially pre-answered runs on Node.js, taken-name rename flows, and non-interactive rejection. This file is skipped on Windows, where `script` is unavailable.
 

@@ -164,6 +164,7 @@ bun run build        # bundle the CLI into bin/index.mjs
 bun run type-check   # TypeScript without emitting files
 bun run lint         # ESLint + Prettier
 bun run test         # Bun tests with LCOV coverage
+bun run test:e2e     # end-to-end suite only
 bun run gate         # every deterministic gate
 ```
 

@@ -18,7 +18,7 @@ import {
 } from '../../../src/scaffold/features/types';
 import { type FakeIOOptions } from '../../helpers/fakes';
 
-export type MatrixMode = 'cli' | 'interactive';
+export type MatrixMode = 'apply' | 'cli' | 'dry-run' | 'interactive';
 
 export interface FeatureCombination {
   features: FeatureSelections;
@@ -130,6 +130,25 @@ export function generateFeatureCombinations(): FeatureCombination[] {
   });
 
   return combinations;
+}
+
+/**
+ * Builds the feature-presence matrix with default option values.
+ *
+ * The subset keeps every feature-presence combination while collapsing React
+ * versions, ESLint presets, and test placements to their defaults, giving a
+ * reduced matrix for checks that do not depend on those variants.
+ *
+ * @returns Valid feature combinations with default variant values.
+ */
+export function generateFeaturePresenceCombinations(): FeatureCombination[] {
+  return generateFeatureCombinations().filter(({ features }) => {
+    const defaultReactVersion = !features.react || features.reactMinVersion === '19';
+    const defaultEslintPreset =
+      !features.eslint || features.eslintPreset === (features.react ? 'react' : 'node');
+
+    return defaultReactVersion && defaultEslintPreset && features.testLocation === 'tests';
+  });
 }
 
 /**
