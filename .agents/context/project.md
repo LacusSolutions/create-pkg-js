@@ -6,16 +6,15 @@
 
 ## Current state (1.0.0-next.1)
 
-Scaffolding MVP:
+Scaffolding MVP with composable tool setups:
 
-- Renders an ASCII-art banner.
-- Detects whether it runs on Node.js or Bun.
-- Resolves the package name, description, author, package manager, install, and Git choices from flags, interactive prompts, or `--yes` defaults.
-- Loads the `vanilla-js` template and builds a pure plan of files and commands.
+- Renders an ASCII-art banner and detects whether it runs on Node.js or Bun.
+- Resolves the package name, description, author, package manager, install, Git, and feature choices from flags, interactive prompts, or `--yes` defaults.
+- Supports composable features grouped by categories: TypeScript, React, ESLint, unit-testing runners (Node test, Bun test, Vitest, Jest) with test placement, Husky with Commitlint/lint-staged/quality hook presets, and Semantic Release.
+- Composes the `vanilla-js` base template with feature assets under `templates/features/` into a pure plan of files and commands, merging shared documents and rejecting conflicts.
 - Supports `--dry-run`, target conflict checks, optional dependency installation, and optional `git init`.
-- Generates ESM JavaScript with `node:test` tests and a Rollup build that works on both runtimes.
 
-Future increments: more templates, TypeScript and legacy output options, and richer post-scaffold steps.
+Future increments: Vue support (using Vite), engine-floor reconciliation across tools, and richer post-scaffold steps.
 
 ## Audience
 
