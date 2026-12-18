@@ -12,14 +12,35 @@ concurrency:
 env:
   HUSKY: 0
   NODE_VERSION: 20
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # for `npm publish`
   BUN_VERSION: latest
-  # NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }} # for `bun publish`
   NPM_REGISTRY_URL: https://registry.npmjs.org/
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
+  guard:
+    name: Check Package Name
+    runs-on: ubuntu-latest
+    outputs:
+      publishable: ${{ steps.check.outputs.publishable }}
+    steps:
+      - name: Checkout Project Artifacts
+        uses: actions/checkout@v4
+      - name: Skip the template's placeholder package
+        id: check
+        run: |
+          if [ "$(jq -r .name package.json)" = "JS_PKG_TEMPLATE" ]; then
+            echo "publishable=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publishable=true" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    needs: guard
+    if: needs.guard.outputs.publishable == 'true'
+    # Secrets live here, not at workflow level, so the guard job never sees them.
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # for `npm publish`
+      # NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }} # for `bun publish`
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
