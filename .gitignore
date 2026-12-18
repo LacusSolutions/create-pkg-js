@@ -1,7 +1,7 @@
 .DS_Store
 .vscode/
 bin/
-build/
+/build/
 dist/
 node_modules/
 tmp/
