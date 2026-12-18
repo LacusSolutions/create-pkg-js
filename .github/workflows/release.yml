@@ -12,11 +12,8 @@ concurrency:
 env:
   HUSKY: 0
   NODE_VERSION: 20
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # for `npm publish`
   BUN_VERSION: latest
-  # NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }} # for `bun publish`
   NPM_REGISTRY_URL: https://registry.npmjs.org/
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   guard:
@@ -39,6 +36,11 @@ jobs:
   release:
     needs: guard
     if: needs.guard.outputs.publishable == 'true'
+    # Secrets live here, not at workflow level, so the guard job never sees them.
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # for `npm publish`
+      # NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }} # for `bun publish`
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
