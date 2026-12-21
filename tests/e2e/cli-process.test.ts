@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
 import { SUPPORTED_PACKAGE_MANAGERS } from '../../src/package-manager';
 import {
   createProcessEnvironment,
+  createProcessWorkspace,
   ensureBuiltBundle,
   runCliProcess,
   type RuntimeKind,
@@ -36,7 +36,7 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
 beforeAll(
   async () => {
     ensureBuiltBundle();
-    workspace = await mkdtemp(join(tmpdir(), 'create-js-pkg-process-'));
+    workspace = await createProcessWorkspace('create-js-pkg-process-');
     gitConfigPath = join(workspace, 'empty.gitconfig');
     await writeFile(gitConfigPath, '');
   },

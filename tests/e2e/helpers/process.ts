@@ -1,5 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import { mkdtemp, realpath } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export type RuntimeKind = 'bun' | 'node';
@@ -92,6 +94,22 @@ export function buildCliInvocation(runtime: RuntimeKind, args: readonly string[]
 }
 
 /**
+ * Creates a temporary workspace for process-level tests.
+ *
+ * MacOS exposes `/var` as a symlink to `/private/var`, and child processes
+ * report the canonical path, so the temporary directory is resolved there
+ * before tests derive expected paths from it.
+ *
+ * @param prefix Temporary directory prefix.
+ * @returns Absolute workspace path matching what child processes report.
+ */
+export async function createProcessWorkspace(prefix: string): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), prefix));
+
+  return process.platform === 'darwin' ? realpath(directory) : directory;
+}
+
+/**
  * Builds a deterministic child environment with isolated Git configuration.
  *
  * @param gitConfigPath Empty file used as the global Git config.
@@ -112,6 +130,9 @@ export function createProcessEnvironment(
 
   delete env.npm_config_user_agent;
   delete env.NPM_CONFIG_USER_AGENT;
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
 
   return { ...env, ...overrides };
 }

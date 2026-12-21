@@ -36,12 +36,75 @@ function quoteShell(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-function scriptArguments(shellCommand: string): string[] {
+const PYTHON_PTY_DRIVER = `
+import errno, fcntl, os, pty, select, struct, sys, termios
+
+argv = sys.argv[1:]
+master, slave = pty.openpty()
+fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 50, 140, 0, 0))
+pid = os.fork()
+if pid == 0:
+    os.close(master)
+    os.setsid()
+    fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+    os.dup2(slave, 0)
+    os.dup2(slave, 1)
+    os.dup2(slave, 2)
+    if slave > 2:
+        os.close(slave)
+    os.execvp(argv[0], argv)
+os.close(slave)
+stdin_open = True
+while True:
+    watch = [master] + ([0] if stdin_open else [])
+    try:
+        ready, _, _ = select.select(watch, [], [])
+    except InterruptedError:
+        continue
+    if master in ready:
+        try:
+            data = os.read(master, 65536)
+        except OSError as error:
+            if error.errno != errno.EIO:
+                raise
+            data = b''
+        if not data:
+            break
+        os.write(1, data)
+    if stdin_open and 0 in ready:
+        data = os.read(0, 65536)
+        if not data:
+            stdin_open = False
+        else:
+            try:
+                os.write(master, data)
+            except OSError:
+                pass
+_, status = os.waitpid(pid, 0)
+if os.WIFEXITED(status):
+    sys.exit(os.WEXITSTATUS(status))
+if os.WIFSIGNALED(status):
+    sys.exit(128 + os.WTERMSIG(status))
+sys.exit(1)
+`.trim();
+
+/**
+ * BSD `script` on macOS fails with `tcgetattr/ioctl: Operation not supported on
+ * socket` when its stdin is not a terminal (Node spawns pipes as socketpairs
+ * there), so macOS uses a minimal Python `pty` bridge instead.
+ */
+function ptyInvocation(shellCommand: string): { args: string[]; command: string } {
   if (process.platform === 'darwin') {
-    return ['-q', '/dev/null', '/bin/sh', '-c', shellCommand];
+    return {
+      args: ['-I', '-c', PYTHON_PTY_DRIVER, '/bin/sh', '-c', shellCommand],
+      command: 'python3',
+    };
   }
 
-  return ['-qec', shellCommand, '/dev/null'];
+  return {
+    args: ['-qec', shellCommand, '/dev/null'],
+    command: 'script',
+  };
 }
 
 function parseExitCode(output: string): null | number {
@@ -66,11 +129,12 @@ function wait(delayMs: number): Promise<void> {
 /**
  * Runs the built CLI under a pseudo-terminal and replies to prompts in order.
  *
- * The POSIX `script` utility allocates the terminal; its window is sized first
- * so wrapped prompt text stays searchable after stripping ANSI codes. Input
- * chunks are separated by waiting for terminal output to settle instead of
- * fixed inter-key delays, and a shell sentinel captures the child exit code
- * consistently across util-linux and BSD `script`.
+ * On Linux the POSIX `script` utility allocates the terminal; on macOS a small
+ * Python `pty` bridge does (see {@link ptyInvocation}). Its window is sized
+ * first so wrapped prompt text stays searchable after stripping ANSI codes.
+ * Input chunks are separated by waiting for terminal output to settle instead
+ * of fixed inter-key delays, and a shell sentinel captures the child exit code
+ * consistently across platforms.
  *
  * @param options Process options and ordered prompt interactions.
  * @returns Exit status and terminal output.
@@ -102,7 +166,8 @@ export async function runCliInPty({
     `printf '\\n${EXIT_MARKER}%s\\n' "$status"`,
     'exit "$status"',
   ].join('; ');
-  const child = spawn('script', scriptArguments(shellCommand), {
+  const launch = ptyInvocation(shellCommand);
+  const child = spawn(launch.command, launch.args, {
     cwd,
     env,
     stdio: ['pipe', 'pipe', 'pipe'],
