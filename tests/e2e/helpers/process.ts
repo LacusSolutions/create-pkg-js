@@ -84,8 +84,9 @@ export function buildCliInvocation(runtime: RuntimeKind, args: readonly string[]
     };
   }
 
+  // Bun's --preload takes a file path; a file:// URL is not found on Windows.
   return {
-    args: ['--preload', OFFLINE_FETCH_URL, BUNDLE_PATH, ...args],
+    args: ['--preload', OFFLINE_FETCH_PATH, BUNDLE_PATH, ...args],
     command: runtimeExecutable('bun'),
   };
 }

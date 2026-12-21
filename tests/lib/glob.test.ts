@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { createTinyGlobber } from '../../src/lib/glob';
 
@@ -60,7 +60,8 @@ describe('createTinyGlobber', () => {
       await withTempDirectory(async (cwd) => {
         const [file = ''] = await createTinyGlobber().find(['a.js'], { absolute: true, cwd });
 
-        expect(file).toBe(join(cwd, 'a.js'));
+        // tinyglobby returns forward slashes on Windows, so compare normalized paths.
+        expect(resolve(file)).toBe(join(cwd, 'a.js'));
       });
     });
   });
