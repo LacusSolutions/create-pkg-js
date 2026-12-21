@@ -1,0 +1,13 @@
+import { defineConfig } from 'rollup';
+import esbuildPlugin from 'rollup-plugin-esbuild';
+
+export default defineConfig({
+  input: 'src/index.jsx',
+  output: {
+    file: 'dist/index.js',
+    format: 'es',
+    sourcemap: true,
+  },
+  external: [{{externalList}}],
+  plugins: [esbuildPlugin({{esbuildOptions}})],
+});
