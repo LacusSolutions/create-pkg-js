@@ -1,0 +1,34 @@
+import { defineConfig } from 'rollup';
+import deletePlugin from 'rollup-plugin-delete';
+import declarationsPlugin from 'rollup-plugin-dts';
+import esbuildPlugin from 'rollup-plugin-esbuild';
+
+import packageMeta from './package.json' with { type: 'json' };
+
+export default defineConfig([
+  {
+    input: '{{input}}',
+    output: {
+      file: 'dist/index.js',
+      format: 'es',
+      sourcemap: true,
+    },
+    plugins: [
+      deletePlugin({ targets: ['dist/*'] }),
+      esbuildPlugin({{esbuildOptions}}),
+    ],
+    external: [
+      ...Object.keys(packageMeta.dependencies || {}),
+      ...Object.keys(packageMeta.devDependencies || {}),
+      ...Object.keys(packageMeta.peerDependencies || {}),
+{{extraExternals}}    ],
+  },
+  {
+    input: '{{input}}',
+    output: {
+      file: 'dist/index.d.ts',
+      format: 'es',
+    },
+    plugins: [declarationsPlugin()],
+  },
+]);

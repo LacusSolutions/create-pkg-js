@@ -1,10 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { createProcessEnvironment, ensureBuiltBundle, runCliProcess } from './helpers/process';
+import {
+  createProcessEnvironment,
+  createProcessWorkspace,
+  ensureBuiltBundle,
+  runCliProcess,
+} from './helpers/process';
 import { type PtyStep, runCliInPty } from './helpers/pty';
 
 const ARROW_DOWN = '\x1b[B';
@@ -26,7 +30,7 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
 beforeAll(
   async () => {
     ensureBuiltBundle();
-    workspace = await mkdtemp(join(tmpdir(), 'create-js-pkg-interactive-'));
+    workspace = await createProcessWorkspace('create-js-pkg-interactive-');
     gitConfigPath = join(workspace, 'empty.gitconfig');
     await writeFile(gitConfigPath, '');
   },
